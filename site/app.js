@@ -6,7 +6,6 @@ import WebTorrent from "https://esm.sh/webtorrent@3.0.21/dist/webtorrent.min.js"
   const video = $("video");
   let client = null;
   let currentTorrent = null;
-  let webtorrentRegistration = null;
   let deferredInstall = null;
   let progressTimer = null;
   let selectedMovie = null;
@@ -155,22 +154,20 @@ import WebTorrent from "https://esm.sh/webtorrent@3.0.21/dist/webtorrent.min.js"
       return;
     }
     try {
-      setLoading("Preparing video streaming…", "Starting the browser streaming service");
-      webtorrentRegistration = await navigator.serviceWorker.register("./webtorrent/sw.min.js", { scope: "./webtorrent/" });
-      const worker = webtorrentRegistration.installing || webtorrentRegistration.waiting || webtorrentRegistration.active;
-      if (!worker) throw new Error("The video streaming service worker could not start.");
-      if (worker.state !== "activated") {
-        await new Promise((resolve, reject) => {
-          const onState = () => {
-            if (worker.state === "activated") { worker.removeEventListener("statechange", onState); resolve(); }
-            else if (worker.state === "redundant") { worker.removeEventListener("statechange", onState); reject(new Error("The video streaming service worker failed to activate.")); }
-          };
-          worker.addEventListener("statechange", onState);
-          onState();
-        });
+      setLoading("Preparing video streaming…", "Activating the OpenCinema streaming service");
+      const registration = await navigator.serviceWorker.register("./sw.js");
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) {
+        await Promise.race([
+          new Promise((resolve) => navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true })),
+          new Promise((resolve) => setTimeout(resolve, 10000))
+        ]);
+      }
+      if (!navigator.serviceWorker.controller) {
+        throw new Error("The streaming service is installed but this page is not controlled yet. Reload OpenCinema once, then try again.");
       }
       client = new WebTorrent();
-      client.createServer({ controller: webtorrentRegistration });
+      client.createServer({ controller: registration });
       currentTorrent = client.add(movie.magnet_uri, { announce: movie.announce || undefined }, (torrent) => {
         currentTorrent = torrent;
         const mediaFiles = torrent.files.filter((f) => /\.(mp4|webm|m4v|ogv)$/i.test(f.name));
@@ -204,7 +201,6 @@ import WebTorrent from "https://esm.sh/webtorrent@3.0.21/dist/webtorrent.min.js"
               $("soundFallback").textContent = "▶ Play with sound";
             });
           };
-          video.addEventListener("loadedmetadata", tryPlayback, { once: true });
           video.addEventListener("canplay", tryPlayback, { once: true });
           try {
             mediaFile.streamTo(video);
@@ -253,6 +249,11 @@ import WebTorrent from "https://esm.sh/webtorrent@3.0.21/dist/webtorrent.min.js"
   video.addEventListener("loadedmetadata", formatTime);
   video.addEventListener("waiting", () => setLoading("Buffering…", "Waiting for more video data"));
   video.addEventListener("playing", () => { $("playerMessage").hidden = true; $("soundFallback").hidden = true; });
+  video.addEventListener("error", () => {
+    const mediaError = video.error;
+    const reasons = { 1: "Playback was cancelled.", 2: "The browser could not fetch the video stream.", 3: "The browser could not decode this video.", 4: "This video format or stream is not supported by the browser." };
+    showError("Video playback error: " + (mediaError ? reasons[mediaError.code] || "Unknown media error." : "Unknown media error."));
+  });
   video.addEventListener("volumechange", () => {
     $("muteButton").textContent = video.muted || video.volume === 0 ? "🔇" : "🔊";
     $("volume").value = String(video.volume);
