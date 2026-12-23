@@ -8,6 +8,7 @@ provide evidence for the video, audio, restoration, and distribution scope.
 import csv
 import json
 import re
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -53,6 +54,7 @@ FIELDS = [
     "file_sha256",
     "license",
     "notes",
+    "release_date",
 ]
 
 
@@ -133,12 +135,42 @@ def main():
             if not re.fullmatch(r"[0-9a-fA-F]{64}", row["file_sha256"]):
                 reasons.append("Missing or invalid SHA-256 for the exact media file")
 
+            if not row["release_date"]:
+                reasons.append("Missing release_date; schedule the film only after rights review")
+            else:
+                try:
+                    date.fromisoformat(row["release_date"])
+                except ValueError:
+                    reasons.append("release_date must use YYYY-MM-DD format")
+
             row["import_line"] = str(line_number)
             if reasons:
                 row["review_reasons"] = "; ".join(reasons)
                 review.append(row)
             else:
                 approved.append(row)
+
+    # Never release more than two films on the same scheduled date.
+    release_counts = {}
+    limited_approved = []
+    for row in approved:
+        release_day = row["release_date"]
+        count = release_counts.get(release_day, 0)
+        if count >= 2:
+            row["review_reasons"] = f"Daily publication limit is two films; {release_day} already has two."
+            review.append(row)
+        else:
+            release_counts[release_day] = count + 1
+            limited_approved.append(row)
+    approved = limited_approved
+
+    today = date.today()
+    catalogue = [row for row in approved if date.fromisoformat(row["release_date"]) <= today]
+
+    (OUTPUT / "catalog.json").write_text(
+        json.dumps({"movies": catalogue}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
 
     (OUTPUT / "approved.json").write_text(
         json.dumps(approved, ensure_ascii=False, indent=2) + "\n",
