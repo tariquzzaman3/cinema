@@ -244,17 +244,14 @@ test("one settings gear opens and closes the grouped player settings", async () 
   assert.equal(ids.settingsButton.getAttribute("aria-expanded"), "false");
 });
 
-test("ambient mode toggles the frame glow without changing playback state", async () => {
-  const { ids, watch } = createHarness();
-  await watch();
-  const wasPaused = ids.video.paused;
-  ids.ambientToggle.click();
-  assert.equal(ids.videoSurface.classList.contains("ambient-mode"), true);
-  assert.equal(ids.ambientToggle.getAttribute("aria-pressed"), "true");
-  assert.equal(ids.video.paused, wasPaused);
-  ids.ambientToggle.click();
-  assert.equal(ids.videoSurface.classList.contains("ambient-mode"), false);
-  assert.equal(ids.ambientToggle.getAttribute("aria-pressed"), "false");
+test("ambient option is removed and portrait settings are a centred bottom sheet", () => {
+  const css = readFileSync(new URL("../site/styles.css", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /ambient/i);
+  assert.doesNotMatch(js, /ambient/i);
+  assert.doesNotMatch(css, /ambient-mode|settings-ambient|ambientToggle/i);
+  assert.match(css, /@media\(max-width:700px\) and \(orientation:portrait\)/);
+  assert.match(css, /position:fixed;[\s\S]*left:50%;[\s\S]*bottom:max\(12px,env\(safe-area-inset-bottom\)\)/);
+  assert.match(css, /max-height:min\(72dvh,calc\(100dvh - 24px\)\)/);
 });
 
 test("subtitle appearance controls update their live opacity readout", async () => {
