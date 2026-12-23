@@ -52,7 +52,7 @@ The catalogue is currently empty on purpose. Häxan and Big Buck Bunny remain un
 
 ### Daily discovery and release schedule
 
-- A scheduled read-only discovery job searches Internet Archive metadata for up to two old-film candidates per day.
+- A scheduled read-only discovery job searches Internet Archive metadata for up to two old-film candidates per day. It reads catalogue metadata only; it does not download movie files, torrents, or media.
 - The search uses Bangladesh's film-publication term only as an initial age filter. An uploader's licence declaration is a lead, not proof.
 - Candidates are saved in `input/discovery-candidates.json`; they are never automatically approved or added to the public catalogue.
 - A human must verify the exact edition, the authority behind the rights claim, all soundtrack/restoration rights, intended territories, source-access terms, exact filename, and SHA-256 before adding a fully documented row to `input/movies.csv`.
