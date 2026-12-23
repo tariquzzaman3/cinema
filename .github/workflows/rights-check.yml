@@ -1,0 +1,27 @@
+name: Check rights discovery and release scheduling
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rights-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run discovery and importer regression tests
+        env:
+          TZ: Asia/Dhaka
+        run: python -m unittest discover -s tests -p 'test_*.py'
+      - name: Validate current movie review queue
+        env:
+          TZ: Asia/Dhaka
+        run: python importer.py
