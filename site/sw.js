@@ -1,4 +1,4 @@
-const CACHE = "opencinema-shell-v9";
+const CACHE = "opencinema-shell-v10";
 let webTorrentCancellable = false;
 
 function webTorrentFetchResponse(event) {
@@ -91,6 +91,28 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(torrentResponse);
     return;
   }
+
+  // The importer can publish a new approved catalogue without changing the
+  // app shell. Always ask the network for the catalogue first, then refresh
+  // its offline fallback; otherwise cache-first can hide newly approved films.
+  const catalogueUrl = new URL("./data/catalog.json", self.registration.scope);
+  if (url.href === catalogueUrl.href) {
+    event.respondWith(fetch(event.request).then((response) => {
+      if (response.ok) {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(new Request(catalogueUrl.href), copy));
+      }
+      return response;
+    }).catch(async () => {
+      const cached = await caches.match(new Request(catalogueUrl.href));
+      return cached || new Response("The movie catalogue is temporarily unavailable.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8" }
+      });
+    }));
+    return;
+  }
+
   event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
     if (response.ok) {
       const copy = response.clone();
