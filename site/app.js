@@ -121,8 +121,6 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
       try { video.webkitExitFullscreen?.(); } catch (_) {}
     }
     resetRotation();
-    stopAmbientSampling();
-    $("videoSurface").classList.remove("ambient-mode");
     subtitleFiles = [];
     $("subtitleSelect").replaceChildren(new Option("Subtitles off", ""));
     $("subtitleSelect").disabled = true;
@@ -499,31 +497,6 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     $("subtitleBackground").value=defaultSubtitleStyle.background; $("subtitleOpacity").value=defaultSubtitleStyle.opacity;
     $("subtitleFont").value=defaultSubtitleStyle.font; applySubtitleStyle();
   }
-  let ambientTimer=null, ambientCanvas=null, ambientContext=null, ambientEnabled=false;
-  function sampleAmbientColors() {
-    if(!ambientEnabled||video.paused||video.readyState<2)return;
-    try {
-      if(!ambientCanvas){ambientCanvas=document.createElement("canvas");ambientCanvas.width=16;ambientCanvas.height=9;ambientContext=ambientCanvas.getContext("2d",{willReadFrequently:true});}
-      if(!ambientContext)return;
-      ambientContext.drawImage(video,0,0,16,9);
-      const px=ambientContext.getImageData(0,0,16,9).data;
-      const rgb=(x,y)=>{const i=(y*16+x)*4;return `rgb(${px[i]},${px[i+1]},${px[i+2]})`;};
-      $("videoSurface").style.setProperty("--ambient-left",rgb(2,4));
-      $("videoSurface").style.setProperty("--ambient-right",rgb(13,4));
-      $("videoSurface").style.setProperty("--ambient-top",rgb(8,1));
-    } catch(error) {
-      stopAmbientSampling(); console.warn("Ambient mode sampling unavailable:",error);
-      showNotice("Ambient mode is unavailable for this video.");
-    }
-  }
-  function stopAmbientSampling(){if(ambientTimer!==null)clearInterval(ambientTimer);ambientTimer=null;}
-  function startAmbientSampling(){stopAmbientSampling();if(ambientEnabled&&!video.paused){sampleAmbientColors();ambientTimer=setInterval(sampleAmbientColors,700);}}
-  function setAmbientMode(enabled){
-    ambientEnabled=Boolean(enabled); $("videoSurface").classList[ambientEnabled ? "add" : "remove"]("ambient-mode");
-    $("ambientToggle").setAttribute("aria-pressed",String(ambientEnabled)); $("ambientToggle").textContent=ambientEnabled?"On":"Off";
-    if(ambientEnabled)startAmbientSampling();else stopAmbientSampling();
-  }
-
   function buildSubtitleOptions(files) {
     clearSubtitle();
     subtitleFiles = files.filter(file => /\.(srt|vtt)$/i.test(file.name));
@@ -652,22 +625,19 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
 
   setupPlayerMenus();
   resetSubtitleCustomization();
-  setAmbientMode(false);
   $("playPause").addEventListener("click", togglePlay);
   $("soundFallback").addEventListener("click", () => requestPlayback(source, true, true));
-  video.addEventListener("play", () => { updatePlayButton(); startAmbientSampling(); });
+  video.addEventListener("play", updatePlayButton);
   video.addEventListener("pause", () => {
     // A pause from native media controls should also prevent autoplay retries.
     if (source?.hasPlayed && !source.pending && video.paused) source.wantPlayback = false;
     updatePlayButton();
-    stopAmbientSampling();
     revealControls();
   });
   video.addEventListener("ended", () => {
     if (source) source.wantPlayback = false;
     $("playerMessage").hidden = true;
     updatePlayButton();
-    stopAmbientSampling();
     revealControls();
   });
   ["timeupdate", "loadedmetadata", "durationchange", "progress", "seeked"].forEach(event => video.addEventListener(event, formatTime));
@@ -726,7 +696,6 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     $(id).addEventListener("change", applySubtitleStyle);
   });
   $("resetSubtitleStyle").addEventListener("click", resetSubtitleCustomization);
-  $("ambientToggle").addEventListener("click", () => setAmbientMode(!ambientEnabled));
   $("subtitleSelect").addEventListener("change", event => {
     if (!event.target.value) { clearSubtitle(); showNotice("Subtitles off"); }
     else loadSubtitle(event.target.value);
