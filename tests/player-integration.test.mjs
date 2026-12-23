@@ -237,7 +237,7 @@ test("an old play rejection cannot display fallback over a newer video", async (
 
 
 test("one settings gear opens and closes the grouped player settings", async () => {
-  const { ids, watch } = createHarness();
+  const { ids, watch, document } = createHarness();
   await watch();
   assert.equal(ids.settingsPanel.hidden, true);
   ids.settingsButton.click();
