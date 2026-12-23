@@ -67,7 +67,7 @@ class Video extends Element {
 class Option extends Element {
   constructor(label, value) { super("option"); this.textContent = label; this.value = value; }
 }
-function createHarness({ variants = false, subtitlePromise, delayedService } = {}) {
+function createHarness({ variants = false, subtitlePromise, delayedService, movie = { title: "Mock catalogue film", magnet_uri: "magnet:?xt=urn:btih:mock" } } = {}) {
   const ids = {};
   const document = new EventTarget();
   for (const match of html.matchAll(/<(\w+)[^>]*\bid="([^"]+)"[^>]*>/g)) {
@@ -118,8 +118,8 @@ function createHarness({ variants = false, subtitlePromise, delayedService } = {
   runInNewContext(js, {
     ...helpers, duration: helpers.formatDuration, WebTorrent, document, window, screen,
     navigator: { serviceWorker }, location: { search: "?test=sintel", protocol: "https:" },
-    URLSearchParams, URL: mockURL, Option, HTMLMediaElement: { HAVE_METADATA: 1 },
-    AbortController, TextDecoder, Blob, console, fetch: async () => ({ ok: true, json: async () => [] }),
+    URL: mockURL, Option, HTMLMediaElement: { HAVE_METADATA: 1 },
+    AbortController, TextDecoder, Blob, console, fetch: async () => ({ ok: true, json: async () => ({ movies: [movie] }) }),
     setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     innerWidth: 360, innerHeight: 800, matchMedia: () => ({ matches: true }), alert() {}
   });
@@ -129,6 +129,7 @@ function createHarness({ variants = false, subtitlePromise, delayedService } = {
 test("streams before download completes, starts with audio, reports stats, seeks and changes speed", async () => {
   const { ids, torrents, watch } = createHarness();
   await watch();
+  assert.equal(ids.movieGrid.children[0].children[1].children[0].textContent, "Mock catalogue film");
   torrents[0].ready();
   ids.video.metadata();
   await tick();
