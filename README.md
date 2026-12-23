@@ -9,6 +9,7 @@ OpenCinema is a free, installable web app for watching films that are cleared fo
 - The PWA shell and player are implemented.
 - The player passed the final live Sintel playback test and automated browser-behaviour regression tests. The temporary test route has been removed.
 - The public catalogue is intentionally empty. A film is added only after a human has verified the exact media file, all video/audio/restoration rights, distribution territory, and source-access permission.
+- Daily discovery can find up to two old-film candidates from Internet Archive metadata; candidates are never auto-approved. Fully cleared films can be scheduled at a maximum of two per day.
 - Häxan and Big Buck Bunny remain in the review queue. Do not publish them from the current records.
 
 ## Free hosting and deployment
@@ -21,7 +22,7 @@ Changes to the website, importer catalogue input, or player tests on `main` auto
 
 A torrent link or an old release year does **not** prove that a particular copy can be redistributed. The original film, soundtrack, restoration, subtitles, posters, and other additions may have different rights. Copyright rules also differ by country.
 
-The importer does not make legal determinations. It checks that the required evidence fields are present and correctly formatted. A successful GitHub Actions run is a data-validation result, **not** legal approval.
+The importer does not make legal determinations. It checks that the required evidence fields are present and correctly formatted. A successful GitHub Actions run is a data-validation result, **not** legal approval. Under Bangladesh Copyright Act 2023 section 23, the film term is generally measured from publication—not the director's death. This is only a Bangladesh-specific age screen; global distribution still requires territory-by-territory clearance.
 
 Read [RIGHTS_REVIEW.md](RIGHTS_REVIEW.md) before approving any film.
 
@@ -30,8 +31,10 @@ Read [RIGHTS_REVIEW.md](RIGHTS_REVIEW.md) before approving any film.
 The importer uses Python's standard library and a manually prepared CSV:
 
 - `input/movies.csv` — human-reviewed candidate entries.
-- `output/approved.json` — entries that pass the required field and exact-file checks.
-- `output/review.csv` — incomplete or unverified entries.
+- `output/approved.json` — rights-cleared entries with a scheduled release date.
+- `output/catalog.json` — only approved entries whose release date has arrived.
+- `output/review.csv` — incomplete, unverified, or over-limit entries.
+- `input/discovery-candidates.json` — daily old-film discovery leads; never public catalogue entries.
 
 It does not scrape websites or download torrents. A public torrent link is not permission to scrape, mirror, rehost, or redistribute a film.
 
