@@ -175,26 +175,10 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
       const data = await response.json();
       const movies = Array.isArray(data) ? data : (data.movies || []);
       $("movieGrid").replaceChildren();
-      const testMode = new URLSearchParams(location.search).get("test") === "sintel";
-      if (testMode) {
-        const sintelTest = {
-          title: "Sintel — WebTorrent test",
-          year: "2010",
-          license: "CC BY 3.0 · test only",
-          magnet_uri: "magnet:?xt=urn:btih:08ada5a7a6183aae1e09d831df6748d566095a10&dn=Sintel&tr=udp%3A%2F%2Fexplodie.org%3A6969&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969&tr=udp%3A%2F%2Ftracker.empire-js.us%3A1337&tr=udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=wss%3A%2F%2Ftracker.btorrent.xyz&tr=wss%3A%2F%2Ftracker.fastcast.nz&tr=wss%3A%2F%2Ftracker.openwebtorrent.com&ws=https%3A%2F%2Fwebtorrent.io%2Ftorrents%2F&xs=https%3A%2F%2Fwebtorrent.io%2Ftorrents%2Fsintel.torrent"
-        };
-        $("movieCount").textContent = "Test mode · not in catalogue";
-        addMovieCard(sintelTest);
-        const notice = document.createElement("p");
-        notice.className = "empty-state";
-        notice.textContent = "TEST ONLY — Sintel is loaded from a temporary test link. It is not added to the public movie catalogue.";
-        $("movieGrid").prepend(notice);
-      } else {
-        movies.forEach(addMovieCard);
-        $("movieCount").textContent = movies.length + (movies.length === 1 ? " film" : " films");
-        if (!movies.length) {
-          $("movieGrid").innerHTML = '<div class="empty-state">The catalogue is being prepared. Films appear here only after their distribution rights and exact files have been reviewed. No unverified movie is available to stream.</div>';
-        }
+      movies.forEach(addMovieCard);
+      $("movieCount").textContent = movies.length + (movies.length === 1 ? " film" : " films");
+      if (!movies.length) {
+        $("movieGrid").innerHTML = '<div class="empty-state">The catalogue is being prepared. Films appear here only after their distribution rights and exact files have been reviewed. No unverified movie is available to stream.</div>';
       }
     } catch (error) {
       $("movieCount").textContent = "Catalogue unavailable";
