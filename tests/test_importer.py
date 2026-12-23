@@ -52,7 +52,8 @@ class ImporterReleaseTests(unittest.TestCase):
                 importer.main()
         approved = json.loads((output_path / "approved.json").read_text("utf-8"))
         catalogue = json.loads((output_path / "catalog.json").read_text("utf-8"))
-        review = list(csv.DictReader((output_path / "review.csv").open("r", encoding="utf-8")))
+        with (output_path / "review.csv").open("r", encoding="utf-8") as handle:
+            review = list(csv.DictReader(handle))
         temporary.cleanup()
         return approved, catalogue["movies"], review
 
