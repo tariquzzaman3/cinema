@@ -54,35 +54,32 @@
                 <button id="muteButton" class="control-button" aria-label="Mute">🔊</button>
                 <input id="volume" class="volume-slider" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
               </div>
-              <div class="control-group">
-                <div class="player-menu" id="subtitleMenu">
-                  <button type="button" class="player-menu-button" id="subtitleMenuButton" aria-expanded="false" aria-controls="subtitleMenuPanel">CC Subtitles</button>
-                  <div class="player-menu-panel" id="subtitleMenuPanel" hidden>
-                    <div class="player-menu-heading">Subtitles</div>
-                    <div class="player-menu-options" id="subtitleMenuOptions"></div>
-                    <div class="player-menu-divider"></div>
-                    <label class="player-menu-upload" for="subtitleUploadInput">＋ Upload subtitle from device</label>
-                    <input id="subtitleUploadInput" type="file" accept=".srt,.vtt,application/x-subrip,text/vtt" hidden>
+              <div class="control-group control-group-right">
+                <div class="settings-menu" id="settingsMenu">
+                  <button type="button" class="control-button settings-button" id="settingsButton" aria-label="Playback settings" aria-expanded="false" aria-controls="settingsPanel" title="Settings">⚙</button>
+                  <div class="player-menu-panel settings-panel" id="settingsPanel" role="dialog" aria-label="Playback settings" hidden>
+                    <div class="player-menu-heading">Playback settings</div>
+                    <section class="settings-section"><h3>Playback speed</h3><div class="player-menu-options" id="speedMenuOptions"></div>
+                      <select id="speedSelect" class="player-select" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>Normal (1×)</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option></select>
+                    </section>
+                    <section class="settings-section"><h3>Quality</h3><div class="player-menu-options" id="qualityMenuOptions"></div>
+                      <select id="qualitySelect" class="player-select" aria-label="Playback quality" disabled><option value="0">Original quality</option></select>
+                    </section>
+                    <section class="settings-section"><h3>Subtitles / CC</h3><div class="player-menu-options" id="subtitleMenuOptions"></div>
+                      <select id="subtitleSelect" class="player-select" aria-label="Subtitles" disabled><option value="">Subtitles off</option></select>
+                      <label class="player-menu-upload" for="subtitleUploadInput">＋ Upload subtitle from device</label>
+                      <input id="subtitleUploadInput" type="file" accept=".srt,.vtt,application/x-subrip,text/vtt" hidden>
+                    </section>
+                    <section class="settings-section subtitle-custom-section"><h3>Subtitle appearance</h3>
+                      <label class="settings-field">Text size<select id="subtitleSize"><option value="75">Small</option><option value="90">Smaller</option><option value="100" selected>Normal</option><option value="115">Larger</option><option value="135">Large</option><option value="160">Extra large</option></select></label>
+                      <label class="settings-field">Text colour<select id="subtitleColor"><option value="#ffffff" selected>White</option><option value="#ffff00">Yellow</option><option value="#00ffff">Cyan</option><option value="#ffb6c1">Pink</option></select></label>
+                      <label class="settings-field">Background<select id="subtitleBackground"><option value="black" selected>Black</option><option value="transparent">Transparent</option><option value="dark">Dark grey</option></select></label>
+                      <label class="settings-field">Background opacity <span id="subtitleOpacityValue">80%</span><input id="subtitleOpacity" type="range" min="0" max="100" step="5" value="80"></label>
+                      <label class="settings-field">Font<select id="subtitleFont"><option value="system-ui" selected>Default</option><option value="Arial, sans-serif">Arial</option><option value="Georgia, serif">Serif</option><option value="monospace">Monospace</option></select></label>
+                      <button type="button" class="settings-reset" id="resetSubtitleStyle">Reset subtitle style</button>
+                    </section>
+                    <section class="settings-section settings-ambient"><div><h3>Ambient mode</h3><p>Soft colours from the video glow around the player.</p></div><button type="button" id="ambientToggle" class="settings-toggle" aria-pressed="false">Off</button></section>
                   </div>
-                  <select id="subtitleSelect" class="player-select" aria-label="Subtitles" title="Subtitles" disabled><option value="">Subtitles off</option></select>
-                </div>
-                <div class="player-menu" id="speedMenu">
-                  <button type="button" class="player-menu-button" id="speedMenuButton" aria-expanded="false" aria-controls="speedMenuPanel">1× Speed</button>
-                  <div class="player-menu-panel" id="speedMenuPanel" hidden>
-                    <div class="player-menu-heading">Playback speed</div>
-                    <div class="player-menu-options" id="speedMenuOptions"></div>
-                  </div>
-                  <select id="speedSelect" class="player-select" aria-label="Playback speed" title="Playback speed">
-                    <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
-                  </select>
-                </div>
-                <div class="player-menu" id="qualityMenu">
-                  <button type="button" class="player-menu-button" id="qualityMenuButton" aria-expanded="false" aria-controls="qualityMenuPanel">Quality</button>
-                  <div class="player-menu-panel" id="qualityMenuPanel" hidden>
-                    <div class="player-menu-heading">Video quality</div>
-                    <div class="player-menu-options" id="qualityMenuOptions"></div>
-                  </div>
-                  <select id="qualitySelect" class="player-select" aria-label="Playback quality" disabled><option value="0">Original quality</option></select>
                 </div>
                 <button id="rotateButton" class="control-button" aria-label="Rotate screen" aria-pressed="false" title="Rotate screen">↻</button>
                 <button id="fullscreenButton" class="control-button" aria-label="Enter fullscreen" title="Fullscreen">⛶</button>
