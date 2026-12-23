@@ -206,7 +206,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     if (!("serviceWorker" in navigator)) throw new Error("This browser does not support the streaming service.");
     // Keep the same registration, controller and WebTorrent server setup that
     // worked for Sintel. Bound the wait so a failed install cannot spin forever.
-    const registration = await navigator.serviceWorker.register("./sw.js");
+    const registration = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
     let timer;
     const deadline = new Promise((_, reject) => {
       timer = setTimeout(() => reject(new Error("The streaming service did not activate. Reload OpenCinema and try again.")), 15000);
@@ -436,9 +436,27 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     $("volume").value = String(video.muted ? 0 : video.volume);
   }
 
+  function restoreSettingsPanel() {
+    const panel = $("settingsPanel");
+    if (panel.parentElement !== $("settingsMenu")) $("settingsMenu").append(panel);
+    panel.classList.remove("settings-panel-portrait");
+  }
+  function syncSettingsPanelPlacement() {
+    const panel = $("settingsPanel");
+    if (panel.hidden) return;
+    const portraitPhone = matchMedia("(max-width: 700px) and (orientation: portrait)").matches;
+    const isFullscreen = fullscreenElement() === stage;
+    if (portraitPhone && !isFullscreen) {
+      if (panel.parentElement !== document.body) document.body.append(panel);
+      panel.classList.add("settings-panel-portrait");
+    } else {
+      restoreSettingsPanel();
+    }
+  }
   function closePlayerMenus() {
     $("settingsPanel").hidden = true;
     $("settingsButton").setAttribute("aria-expanded", "false");
+    restoreSettingsPanel();
   }
   function renderSelectOptions(selectId, optionsId) {
     const select = $(selectId), list = $(optionsId);
@@ -461,18 +479,24 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
   function setupPlayerMenus() {
     $("settingsButton").addEventListener("click", () => {
       const open = $("settingsPanel").hidden;
-      closePlayerMenus(); $("settingsPanel").hidden = !open;
+      closePlayerMenus();
+      $("settingsPanel").hidden = !open;
       $("settingsButton").setAttribute("aria-expanded", String(open));
       if (open) {
         renderSelectOptions("speedSelect", "speedMenuOptions");
         renderSelectOptions("qualitySelect", "qualityMenuOptions");
         renderSelectOptions("subtitleSelect", "subtitleMenuOptions");
+        syncSettingsPanelPlacement();
       }
     });
     document.addEventListener("pointerdown", event => {
-      if (!event.target.closest?.("#settingsMenu")) closePlayerMenus();
+      if (!event.target.closest?.("#settingsMenu, #settingsPanel")) closePlayerMenus();
     });
     document.addEventListener("keydown", event => { if (event.key === "Escape") closePlayerMenus(); });
+    document.addEventListener("fullscreenchange", syncSettingsPanelPlacement);
+    document.addEventListener("webkitfullscreenchange", syncSettingsPanelPlacement);
+    window.addEventListener("resize", syncSettingsPanelPlacement);
+    window.addEventListener("orientationchange", syncSettingsPanelPlacement);
     renderSelectOptions("speedSelect", "speedMenuOptions");
     renderSelectOptions("qualitySelect", "qualityMenuOptions");
     renderSelectOptions("subtitleSelect", "subtitleMenuOptions");
