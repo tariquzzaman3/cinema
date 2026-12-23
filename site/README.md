@@ -4,6 +4,8 @@ OpenCinema is an installable Progressive Web App (PWA) hosted on GitHub Pages. T
 
 **Live website:** https://tariquzzaman3.github.io/opencinema-importer/
 
+The homepage has a canonical URL, descriptive search title, meta description, social-sharing metadata, WebApplication structured data, and a sitemap/robots file. Individual film pages and video-rich search results should be added only when the catalogue has cleared films with stable public watch pages.
+
 ## What is included
 
 - Responsive movie-library homepage and catalogue.
