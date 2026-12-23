@@ -1,74 +1,138 @@
-import WebTorrent from "https://esm.sh/webtorrent@3.0.21/dist/webtorrent.min.js";
+import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentStats, videoChoices } from "./player-utils.js";
 
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
   const video = $("video");
+  const stage = $("videoStage");
+  const controls = $("playerControls");
+  // Load the pinned library independently of the catalogue. If the CDN is
+  // unavailable, the rest of the site still opens and the player can explain why.
+  const torrentLibrary = import("https://esm.sh/webtorrent@3.0.21/dist/webtorrent.min.js")
+    .then(module => ({ WebTorrent: module.default }))
+    .catch(error => ({ error }));
   let client = null;
   let currentTorrent = null;
-  let deferredInstall = null;
   let progressTimer = null;
-  let selectedMovie = null;
+  let progressSession = 0;
+  let source = null;
+  let subtitleFiles = [];
+  let subtitleToken = 0;
+  let subtitleTrack = null;
+  let subtitleUrl = null;
+  let deferredInstall = null;
+  let noticeTimer = null;
+  let controlsTimer = null;
+  let lastVolume = 1;
+  let orientationLocked = false;
+  let seeking = false;
 
-  const bytes = (n) => {
-    if (!Number.isFinite(n) || n <= 0) return "0 B";
-    const units = ["B", "KB", "MB", "GB"];
-    const i = Math.min(Math.floor(Math.log(n) / Math.log(1024)), units.length - 1);
-    return (n / Math.pow(1024, i)).toFixed(i ? 1 : 0) + " " + units[i];
-  };
-  const duration = (seconds) => {
-    if (!Number.isFinite(seconds) || seconds < 0) return "—";
-    const s = Math.floor(seconds), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
-    return h ? `${h}:${String(m).padStart(2,"0")}:${String(r).padStart(2,"0")}` : `${m}:${String(r).padStart(2,"0")}`;
-  };
   const safeText = (value) => String(value ?? "");
+  const active = (session) => progressSession === session;
+  const sourceActive = (state) => source === state && active(state.session);
+  const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const finiteDuration = () => Number.isFinite(video.duration) && video.duration > 0;
+
+  function showNotice(message) {
+    clearTimeout(noticeTimer);
+    $("playerNotice").textContent = message;
+    $("playerNotice").hidden = false;
+    noticeTimer = setTimeout(() => { $("playerNotice").hidden = true; }, 5000);
+    revealControls();
+  }
   function showError(message) {
     $("errorMessage").textContent = message;
     $("errorMessage").hidden = false;
     $("playerMessage").hidden = true;
+    $("soundFallback").hidden = true;
+    revealControls();
   }
   function setLoading(title, detail) {
+    if (!$("errorMessage").hidden || !$("soundFallback").hidden) return;
     $("playerMessage").hidden = false;
     $("playerMessage").querySelector("strong").textContent = title;
     $("playerMessageDetail").textContent = detail || "";
+    revealControls();
   }
   function updateTorrentStats() {
     if (!currentTorrent) return;
-    const t = currentTorrent;
-    const pct = Math.max(0, Math.min(100, (t.progress || 0) * 100));
-    const speed = t.downloadSpeed || 0;
-    const remaining = Math.max(0, (t.length || 0) - (t.downloaded || 0));
-    const eta = speed > 0 ? remaining / speed : Infinity;
-    $("downloadPercent").textContent = pct.toFixed(1) + "%";
-    $("downloadSize").textContent = bytes(t.downloaded || 0) + " / " + bytes(t.length || 0);
-    $("downloadFill").style.width = pct + "%";
-    $("downloadSpeed").textContent = bytes(speed) + "/s";
-    $("downloadEta").textContent = pct >= 100 ? "Complete" : Number.isFinite(eta) ? duration(eta) : "Waiting for peers";
-    $("peerCount").textContent = String(t.numPeers ?? 0);
-    $("torrentStatus").textContent = pct >= 100 ? "Complete" : t.numPeers ? "Downloading" : "Finding peers";
+    const stats = torrentStats(currentTorrent);
+    $("downloadPercent").textContent = stats.percent;
+    $("downloadSize").textContent = stats.size;
+    $("downloadFill").style.width = stats.percent;
+    $("downloadTrack").setAttribute("aria-valuenow", String(parseFloat(stats.percent)));
+    $("downloadSpeed").textContent = stats.speed;
+    $("downloadEta").textContent = stats.eta;
+    $("peerCount").textContent = stats.peers;
+    $("torrentStatus").textContent = stats.status;
+    $("streamProgress").textContent = `${stats.percent} · ${stats.speed} · ${stats.eta} · ${stats.peers} peers`;
   }
-  function stopCurrent() {
-    if (progressTimer) clearInterval(progressTimer);
-    progressTimer = null;
-    if (client) {
-      try { client.destroy(); } catch (_) {}
-    }
-    client = null;
-    currentTorrent = null;
-    video.pause();
-    video.removeAttribute("src");
-    video.load();
-    $("playerSection").hidden = true;
-    $("soundFallback").hidden = true;
-    $("errorMessage").hidden = true;
-    $("playerMessage").hidden = false;
+  function resetStats() {
     $("downloadPercent").textContent = "0%";
     $("downloadSize").textContent = "0 B / —";
     $("downloadFill").style.width = "0%";
+    $("downloadTrack").setAttribute("aria-valuenow", "0");
     $("downloadSpeed").textContent = "0 B/s";
     $("downloadEta").textContent = "Calculating…";
     $("peerCount").textContent = "0";
     $("torrentStatus").textContent = "Waiting";
+    $("streamProgress").textContent = "";
+  }
+  function clearSubtitle() {
+    subtitleToken++;
+    if (subtitleTrack) {
+      subtitleTrack.track.mode = "disabled";
+      subtitleTrack.remove();
+    }
+    subtitleTrack = null;
+    if (subtitleUrl) URL.revokeObjectURL(subtitleUrl);
+    subtitleUrl = null;
+  }
+  function clearSource() {
+    const previous = source;
+    source = null;
+    previous?.listeners.abort();
+    clearSubtitle();
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    seeking = false;
+    $("seekBar").value = "0";
+    $("seekBar").disabled = true;
+    $("playTime").textContent = "0:00 / —";
+    $("playPause").disabled = true;
+    updatePlayButton();
+  }
+  function stopCurrent() {
+    progressSession++;
+    clearInterval(progressTimer);
+    clearTimeout(noticeTimer);
+    clearTimeout(controlsTimer);
+    progressTimer = null;
+    clearSource();
+    const oldClient = client;
+    client = null;
+    currentTorrent = null;
+    if (oldClient) {
+      try { oldClient.destroy(); } catch (error) { console.warn("Torrent cleanup:", error); }
+    }
+    if (fullscreenElement() === stage) exitFullscreen().catch(console.warn);
+    if (video.webkitDisplayingFullscreen) {
+      try { video.webkitExitFullscreen?.(); } catch (_) {}
+    }
+    resetRotation();
+    subtitleFiles = [];
+    $("subtitleSelect").replaceChildren(new Option("Subtitles off", ""));
+    $("subtitleSelect").disabled = true;
+    $("qualitySelect").replaceChildren(new Option("Original quality", "0"));
+    $("qualitySelect").disabled = true;
+    $("qualitySelect").onchange = null;
+    $("playerSection").hidden = true;
+    $("soundFallback").hidden = true;
+    $("errorMessage").hidden = true;
+    $("playerNotice").hidden = true;
+    $("playerMessage").hidden = false;
+    resetStats();
   }
   function addMovieCard(movie) {
     const card = document.createElement("article");
@@ -116,7 +180,7 @@ import WebTorrent from "https://esm.sh/webtorrent@3.0.21/dist/webtorrent.min.js"
           license: "CC BY 3.0 · test only",
           magnet_uri: "magnet:?xt=urn:btih:08ada5a7a6183aae1e09d831df6748d566095a10&dn=Sintel&tr=udp%3A%2F%2Fexplodie.org%3A6969&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969&tr=udp%3A%2F%2Ftracker.empire-js.us%3A1337&tr=udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=wss%3A%2F%2Ftracker.btorrent.xyz&tr=wss%3A%2F%2Ftracker.fastcast.nz&tr=wss%3A%2F%2Ftracker.openwebtorrent.com&ws=https%3A%2F%2Fwebtorrent.io%2Ftorrents%2F&xs=https%3A%2F%2Fwebtorrent.io%2Ftorrents%2Fsintel.torrent"
         };
-        $("movieCount").textContent = "Private test mode · not in catalogue";
+        $("movieCount").textContent = "Test mode · not in catalogue";
         addMovieCard(sintelTest);
         const notice = document.createElement("p");
         notice.className = "empty-state";
@@ -134,243 +198,473 @@ import WebTorrent from "https://esm.sh/webtorrent@3.0.21/dist/webtorrent.min.js"
       $("movieGrid").innerHTML = '<div class="empty-state">Could not load the movie catalogue. Check that <code>site/data/catalog.json</code> is published with the website.</div>';
     }
   }
+
+  async function initialiseStreamingService() {
+    if (!("serviceWorker" in navigator)) throw new Error("This browser does not support the streaming service.");
+    // Keep the same registration, controller and WebTorrent server setup that
+    // worked for Sintel. Bound the wait so a failed install cannot spin forever.
+    const registration = await navigator.serviceWorker.register("./sw.js");
+    let timer;
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("The streaming service did not activate. Reload OpenCinema and try again.")), 15000);
+    });
+    let listener;
+    try {
+      await Promise.race([navigator.serviceWorker.ready, deadline]);
+      if (!navigator.serviceWorker.controller) {
+        await Promise.race([
+          new Promise(resolve => {
+            listener = resolve;
+            navigator.serviceWorker.addEventListener("controllerchange", listener, { once: true });
+            if (navigator.serviceWorker.controller) resolve();
+          }),
+          deadline
+        ]);
+      }
+    } finally {
+      clearTimeout(timer);
+      if (listener) navigator.serviceWorker.removeEventListener("controllerchange", listener);
+    }
+    return registration;
+  }
+
   async function startMovie(movie) {
     if (!movie || !movie.magnet_uri) {
       alert("This catalogue entry has no browser-compatible magnet link.");
       return;
     }
     stopCurrent();
-    selectedMovie = movie;
+    const session = progressSession;
     $("playerSection").hidden = false;
     $("playerTitle").textContent = safeText(movie.title);
     $("playerSection").scrollIntoView({ behavior: "smooth", block: "start" });
-    setLoading("Connecting to peers…", "Finding WebRTC-compatible peers");
-    if (typeof WebTorrent !== "function") {
-      showError("The WebTorrent library could not load. Check your internet connection and reload.");
-      return;
-    }
-    if (!WebTorrent.WEBRTC_SUPPORT) {
-      showError("This browser does not support WebRTC, which is required for browser torrent playback.");
-      return;
-    }
+    // Initial autoplay always requests audio, not muted playback.
+    video.muted = false;
+    if (video.volume === 0) video.volume = lastVolume || 1;
+    setLoading("Preparing video streaming…", "Activating the OpenCinema streaming service");
     try {
-      setLoading("Preparing video streaming…", "Activating the OpenCinema streaming service");
-      const registration = await navigator.serviceWorker.register("./sw.js");
-      await navigator.serviceWorker.ready;
-      if (!navigator.serviceWorker.controller) {
-        await Promise.race([
-          new Promise((resolve) => navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true })),
-          new Promise((resolve) => setTimeout(resolve, 10000))
-        ]);
+      const { WebTorrent, error: libraryError } = await torrentLibrary;
+      if (!active(session)) return;
+      if (libraryError || typeof WebTorrent !== "function") {
+        showError("The WebTorrent library could not load. Check your internet connection and reload.");
+        return;
       }
-      if (!navigator.serviceWorker.controller) {
-        throw new Error("The streaming service is installed but this page is not controlled yet. Reload OpenCinema once, then try again.");
+      if (!WebTorrent.WEBRTC_SUPPORT) {
+        showError("This browser does not support WebRTC, which is required for torrent playback.");
+        return;
       }
-      client = new WebTorrent();
-      client.createServer({ controller: registration });
-      currentTorrent = client.add(movie.magnet_uri, { announce: movie.announce || undefined }, (torrent) => {
-        currentTorrent = torrent;
-        const mediaFiles = torrent.files.filter((f) => /\.(mp4|webm|m4v|ogv)$/i.test(f.name));
-        if (!mediaFiles.length) {
-          showError("No browser-playable MP4, WebM or OGV video was found in this torrent.");
+      const registration = await initialiseStreamingService();
+      if (!active(session)) return;
+      const newClient = new WebTorrent();
+      client = newClient;
+      newClient.on("error", error => {
+        if (active(session) && client === newClient) showError("Torrent client error: " + error.message);
+      });
+      newClient.createServer({ controller: registration });
+      setLoading("Connecting to peers…", "Finding browser-compatible WebRTC peers");
+      const torrent = newClient.add(movie.magnet_uri, { announce: movie.announce || undefined }, readyTorrent => {
+        if (!active(session) || client !== newClient) return;
+        currentTorrent = readyTorrent;
+        const { items, variants } = videoChoices(readyTorrent.files);
+        if (!items.length) {
+          showError("No browser-compatible MP4, WebM, M4V or OGV video was found in this torrent.");
           return;
         }
         const quality = $("qualitySelect");
-        quality.replaceChildren(new Option("Auto quality", "auto"));
-        mediaFiles.forEach((file, index) => quality.append(new Option(file.name, String(index))));
-        quality.disabled = mediaFiles.length < 2;
-        quality.title = mediaFiles.length < 2 ? "This torrent contains only one video version." : "Choose an available video file/version.";
-        const attachMediaFile = (mediaFile) => {
-          video.pause();
-          video.removeAttribute("src");
-          video.load();
-          $("soundFallback").hidden = true;
-          setLoading("Loading video stream…", mediaFile.name);
-          let playbackInFlight = false;
-          let playbackAllowed = false;
-          const tryPlayback = () => {
-            if (playbackInFlight || playbackAllowed || video.readyState < HTMLMediaElement.HAVE_METADATA) return;
-            playbackInFlight = true;
-            video.muted = false;
-            video.volume = Number($("volume").value);
-            video.play().then(() => {
-              playbackAllowed = true;
-              $("soundFallback").hidden = true;
-              $("playerMessage").hidden = true;
-            }).catch((error) => {
-              if (error && error.name === "NotAllowedError") {
-                $("playerMessage").hidden = true;
-                $("soundFallback").hidden = false;
-                $("soundFallback").textContent = "▶ Play with sound";
-                playbackAllowed = true;
-              } else {
-                playbackAllowed = false;
-                $("playerMessage").hidden = false;
-                $("playerMessage").querySelector("strong").textContent = "Waiting for video data…";
-                $("playerMessageDetail").textContent = "Playback will retry when the stream is ready";
-              }
-            }).finally(() => { playbackInFlight = false; });
-          };
-          video.addEventListener("loadedmetadata", tryPlayback, { once: true });
-          video.addEventListener("canplay", tryPlayback, { once: true });
-          try {
-            mediaFile.streamTo(video);
-          } catch (error) {
-            showError("Could not create the video stream: " + error.message);
-          }
-        };
-        attachMediaFile(mediaFiles[0]);
+        const label = variants ? "Playback quality" : items.length > 1 ? "Video file" : "Playback quality";
+        quality.setAttribute("aria-label", label);
+        quality.replaceChildren(...items.map((item, index) => new Option(
+          variants ? item.resolution + "p" : items.length > 1 ? item.file.name : "Original quality", String(index)
+        )));
+        quality.disabled = items.length < 2;
+        quality.title = items.length < 2 ? "One video encode is available." : variants ? "Choose an available video quality." : "Choose a video file.";
+        buildSubtitleOptions(readyTorrent.files);
+        attachMediaFile(items[0].file, session);
         quality.onchange = () => {
+          if (!active(session)) return;
           const index = Number(quality.value);
-          if (Number.isInteger(index) && mediaFiles[index]) attachMediaFile(mediaFiles[index]);
+          if (!Number.isInteger(index) || !items[index] || source?.file === items[index].file) return;
+          const previousTime = variants && finiteDuration() ? video.currentTime : 0;
+          const shouldPlay = source?.wantPlayback !== false && !video.ended;
+          attachMediaFile(items[index].file, session, { previousTime, shouldPlay });
         };
-        buildSubtitleOptions(torrent.files);
         updateTorrentStats();
       });
-      currentTorrent.on("error", (error) => showError("Torrent error: " + error.message));
-      currentTorrent.on("warning", (warning) => console.warn("WebTorrent:", warning));
+      currentTorrent = torrent;
+      torrent.on("error", error => {
+        if (active(session)) showError("Torrent error: " + error.message);
+      });
+      torrent.on("warning", warning => { if (active(session)) console.warn("WebTorrent:", warning); });
       progressTimer = setInterval(updateTorrentStats, 1000);
+      updateTorrentStats();
     } catch (error) {
-      showError("Could not start torrent: " + error.message);
+      if (active(session)) showError("Could not start torrent: " + error.message);
     }
   }
+
+  function attachMediaFile(file, session, { previousTime = 0, shouldPlay = true } = {}) {
+    const selectedSubtitle = $("subtitleSelect").value;
+    clearSource();
+    $("errorMessage").hidden = true;
+    $("soundFallback").hidden = true;
+    $("playerNotice").hidden = true;
+    const state = { session, file, listeners: new AbortController(), wantPlayback: shouldPlay, pending: false, blocked: false, hasPlayed: false, attempt: 0 };
+    source = state;
+    $("playPause").disabled = false;
+    setLoading("Loading video stream…", file.name);
+    const options = { signal: state.listeners.signal };
+    video.addEventListener("loadedmetadata", () => {
+      if (!sourceActive(state)) return;
+      if (previousTime > 0 && finiteDuration()) {
+        try { video.currentTime = Math.min(previousTime, Math.max(0, video.duration - 0.1)); } catch (_) {}
+      }
+      video.playbackRate = Number($("speedSelect").value);
+      if ($("qualitySelect").disabled && video.videoHeight) {
+        $("qualitySelect").options[0].textContent = video.videoHeight + "p · Original";
+      }
+      formatTime();
+      if (selectedSubtitle && $("subtitleSelect").value === selectedSubtitle) loadSubtitle(selectedSubtitle);
+      if (state.wantPlayback) requestPlayback(state);
+      else $("playerMessage").hidden = true;
+    }, { ...options, once: true });
+    video.addEventListener("canplay", () => {
+      if (!sourceActive(state)) return;
+      if (state.wantPlayback && !state.blocked && video.paused) requestPlayback(state);
+      if (!state.wantPlayback || !video.paused) $("playerMessage").hidden = true;
+    }, options);
+    try {
+      // The known-good WebTorrent service-worker stream; no blob download or
+      // artificial completion threshold is introduced.
+      file.streamTo(video);
+    } catch (error) {
+      state.wantPlayback = false;
+      showError("Could not create the video stream: " + error.message);
+    }
+    updatePlayButton();
+  }
+
+  function requestPlayback(state, manual = false, withSound = false) {
+    if (!state || !sourceActive(state) || (state.blocked && !manual)) return;
+    if (state.pending && !manual) return;
+    if (!manual && video.readyState < HTMLMediaElement.HAVE_METADATA) return;
+    state.wantPlayback = true;
+    state.blocked = false;
+    state.pending = true;
+    const attempt = ++state.attempt;
+    if (withSound) {
+      video.muted = false;
+      if (video.volume === 0) video.volume = lastVolume || 1;
+    }
+    $("soundFallback").hidden = true;
+    $("errorMessage").hidden = true;
+    updatePlayButton();
+    const stillCurrent = () => sourceActive(state) && state.attempt === attempt;
+    // Call play synchronously for a tap, preserving browser user activation.
+    Promise.resolve(video.play()).then(() => {
+      if (!stillCurrent()) return;
+      state.blocked = false;
+      $("soundFallback").hidden = true;
+      $("playerMessage").hidden = true;
+    }).catch(error => {
+      if (!stillCurrent() || !state.wantPlayback) return;
+      if (error.name === "NotAllowedError") {
+        state.blocked = true;
+        state.wantPlayback = false;
+        $("playerMessage").hidden = true;
+        $("soundFallback").textContent = "▶ Play with sound";
+        $("soundFallback").hidden = false;
+      } else if (error.name !== "AbortError") {
+        state.wantPlayback = false;
+        showError("Playback could not start: " + (error.message || error.name));
+      }
+    }).finally(() => {
+      if (!stillCurrent()) return;
+      state.pending = false;
+      updatePlayButton();
+    });
+  }
+
+  function togglePlay() {
+    const state = source;
+    if (!state) return;
+    if (!video.paused || state.pending) {
+      state.wantPlayback = false;
+      state.pending = false;
+      state.attempt++;
+      video.pause();
+      $("playerMessage").hidden = true;
+      $("soundFallback").hidden = true;
+      updatePlayButton();
+    } else {
+      if (video.ended) video.currentTime = 0;
+      requestPlayback(state, true, state.blocked);
+    }
+    revealControls();
+  }
+  function updatePlayButton() {
+    const playing = !video.paused || Boolean(source?.pending);
+    $("playPause").textContent = playing ? "Ⅱ" : "▶";
+    $("playPause").setAttribute("aria-label", playing ? "Pause" : "Play");
+    $("playPause").title = playing ? "Pause" : "Play";
+  }
+  function formatTime() {
+    $("seekBar").disabled = !source || !finiteDuration();
+    if (!seeking && finiteDuration()) $("seekBar").value = String(Math.round(video.currentTime / video.duration * 1000));
+    if (!seeking) $("playTime").textContent = duration(video.currentTime) + " / " + duration(video.duration);
+    let end = 0;
+    for (let i = 0; i < video.buffered.length; i++) {
+      if (video.buffered.start(i) <= video.currentTime + 0.2 && video.buffered.end(i) >= video.currentTime) {
+        end = video.buffered.end(i);
+        break;
+      }
+    }
+    const buffered = finiteDuration() ? Math.min(100, end / video.duration * 100) : 0;
+    $("seekBar").style.setProperty("--buffered", buffered + "%");
+    $("seekBar").style.setProperty("--played", Number($("seekBar").value) / 10 + "%");
+  }
+  function syncVolume() {
+    const muted = video.muted || video.volume === 0;
+    if (video.volume > 0) lastVolume = video.volume;
+    $("muteButton").textContent = muted ? "🔇" : "🔊";
+    $("muteButton").setAttribute("aria-label", muted ? "Unmute" : "Mute");
+    $("muteButton").title = muted ? "Unmute" : "Mute";
+    $("volume").value = String(video.muted ? 0 : video.volume);
+  }
+
   function buildSubtitleOptions(files) {
+    clearSubtitle();
+    subtitleFiles = files.filter(file => /\.(srt|vtt)$/i.test(file.name));
     const select = $("subtitleSelect");
     select.replaceChildren(new Option("Subtitles off", ""));
-    const subtitleFiles = files.filter((f) => /\.(srt|vtt)$/i.test(f.name));
-    subtitleFiles.forEach((file) => {
-      const option = new Option(file.name, file.name);
+    subtitleFiles.forEach((file, index) => {
+      const { label } = subtitleLanguage(file.name);
+      const option = new Option(label, String(index));
+      option.title = file.path || file.name;
       select.append(option);
     });
     select.disabled = subtitleFiles.length === 0;
   }
-  function formatTime() {
-    $("playTime").textContent = duration(video.currentTime) + " / " + duration(video.duration);
-    if (Number.isFinite(video.duration) && video.duration > 0 && !$("seekBar").matches(":active")) {
-      $("seekBar").value = String(Math.round(video.currentTime / video.duration * 1000));
-    }
-  }
-  $("playPause").addEventListener("click", () => {
-    if (video.paused) video.play().catch(() => { $("soundFallback").hidden = false; });
-    else video.pause();
-  });
-  video.addEventListener("play", () => { $("playPause").textContent = "Ⅱ"; $("playPause").setAttribute("aria-label", "Pause"); });
-  video.addEventListener("pause", () => { $("playPause").textContent = "▶"; $("playPause").setAttribute("aria-label", "Play"); });
-  video.addEventListener("timeupdate", formatTime);
-  video.addEventListener("loadedmetadata", formatTime);
-  video.addEventListener("waiting", () => setLoading("Buffering…", "Waiting for more video data"));
-  video.addEventListener("playing", () => { $("playerMessage").hidden = true; $("soundFallback").hidden = true; });
-  video.addEventListener("error", () => {
-    const mediaError = video.error;
-    const reasons = { 1: "Playback was cancelled.", 2: "The browser could not fetch the video stream.", 3: "The browser could not decode this video.", 4: "This video format or stream is not supported by the browser." };
-    showError("Video playback error: " + (mediaError ? reasons[mediaError.code] || "Unknown media error." : "Unknown media error."));
-  });
-  video.addEventListener("volumechange", () => {
-    $("muteButton").textContent = video.muted || video.volume === 0 ? "🔇" : "🔊";
-    $("volume").value = String(video.volume);
-  });
-  $("seekBar").addEventListener("input", () => {
-    if (Number.isFinite(video.duration) && video.duration > 0) {
-      const target = Number($("seekBar").value) / 1000 * video.duration;
-      $("playTime").textContent = duration(target) + " / " + duration(video.duration);
-    }
-  });
-  $("seekBar").addEventListener("change", () => {
-    if (Number.isFinite(video.duration) && video.duration > 0) {
-      video.currentTime = Number($("seekBar").value) / 1000 * video.duration;
-    }
-  });
-  $("muteButton").addEventListener("click", () => { video.muted = !video.muted; });
-  $("volume").addEventListener("input", () => { video.volume = Number($("volume").value); video.muted = video.volume === 0; });
-  $("speedSelect").addEventListener("change", () => { video.playbackRate = Number($("speedSelect").value); });
-  $("soundFallback").addEventListener("click", () => {
-    video.muted = false;
-    video.play().then(() => { $("soundFallback").hidden = true; }).catch(() => {
-      $("soundFallback").textContent = "Tap again to allow playback";
-    });
-  });
-  function updateFullscreenButton() {
-    const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-    $("fullscreenButton").textContent = active ? "⤢" : "⛶";
-    $("fullscreenButton").setAttribute("aria-label", active ? "Exit fullscreen" : "Enter fullscreen");
-    $("fullscreenButton").title = active ? "Exit fullscreen" : "Fullscreen";
-  }
-  document.addEventListener("fullscreenchange", updateFullscreenButton);
-  document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
-  $("fullscreenButton").addEventListener("click", async () => {
-    const stage = $("videoStage");
+  async function loadSubtitle(selected) {
+    clearSubtitle();
+    if (!selected || !source) return;
+    const file = subtitleFiles[Number(selected)];
+    if (!file) return;
+    const token = subtitleToken;
+    const state = source;
+    const valid = () => subtitleToken === token && sourceActive(state);
     try {
-      if (document.fullscreenElement || document.webkitFullscreenElement) {
-        if (document.exitFullscreen) await document.exitFullscreen();
-        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-      } else if (stage.requestFullscreen) {
-        await stage.requestFullscreen();
-      } else if (stage.webkitRequestFullscreen) {
-        stage.webkitRequestFullscreen();
-      } else if (video.webkitEnterFullscreen) {
-        video.webkitEnterFullscreen();
-      } else {
-        showError("Fullscreen is not available in this browser. Rotate your phone and use the browser's full-screen option if available.");
-      }
-    } catch (_) {
-      showError("The browser could not enter fullscreen. Try rotating your phone or using its auto-rotate setting.");
+      if (file.length > 5 * 1024 * 1024) throw new Error("This subtitle is too large.");
+      showNotice("Loading subtitle…");
+      const contents = await file.arrayBuffer();
+      if (!valid()) return;
+      const text = new TextDecoder("utf-8").decode(contents);
+      const vtt = subtitleToVtt(text, file.name);
+      const url = URL.createObjectURL(new Blob([vtt], { type: "text/vtt" }));
+      const track = document.createElement("track");
+      const { code, label } = subtitleLanguage(file.name);
+      track.kind = "subtitles";
+      track.label = label;
+      track.srclang = code;
+      track.src = url;
+      track.addEventListener("load", () => {
+        if (valid()) showNotice(label + " subtitles");
+      }, { once: true });
+      track.addEventListener("error", () => {
+        if (!valid()) return;
+        clearSubtitle();
+        $("subtitleSelect").value = "";
+        showNotice("This subtitle could not be displayed.");
+      }, { once: true });
+      subtitleTrack = track;
+      subtitleUrl = url;
+      video.append(track);
+      track.track.mode = "showing";
+    } catch (error) {
+      if (!valid()) return;
+      clearSubtitle();
+      $("subtitleSelect").value = "";
+      showNotice("Subtitles unavailable: " + error.message);
     }
+  }
+
+  function revealControls() {
+    clearTimeout(controlsTimer);
+    stage.classList.remove("controls-hidden");
+    if (!source || video.paused || video.ended || seeking || !$("playerMessage").hidden || !$("soundFallback").hidden) return;
+    controlsTimer = setTimeout(() => {
+      if (!video.paused && !video.ended && !seeking && $("playerMessage").hidden && $("soundFallback").hidden && !controls.matches(":focus-within")) {
+        stage.classList.add("controls-hidden");
+      }
+    }, 3200);
+  }
+  function resetRotation() {
+    stage.classList.remove("rotated");
+    if (orientationLocked) {
+      try { screen.orientation?.unlock(); } catch (_) {}
+    }
+    orientationLocked = false;
+    $("rotateButton").setAttribute("aria-pressed", "false");
+  }
+  function updateFullscreenButton() {
+    const isFullscreen = fullscreenElement() === stage || Boolean(video.webkitDisplayingFullscreen);
+    $("fullscreenButton").textContent = isFullscreen ? "⤢" : "⛶";
+    $("fullscreenButton").setAttribute("aria-label", isFullscreen ? "Exit fullscreen" : "Enter fullscreen");
+    $("fullscreenButton").title = isFullscreen ? "Exit fullscreen" : "Fullscreen";
+    if (!isFullscreen) resetRotation();
+    revealControls();
+  }
+  async function enterFullscreen() {
+    if (stage.requestFullscreen) await stage.requestFullscreen();
+    else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
+    else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+    else throw new Error("Fullscreen is unavailable.");
+  }
+  async function exitFullscreen() {
+    if (document.exitFullscreen && document.fullscreenElement) await document.exitFullscreen();
+    else if (document.webkitExitFullscreen && document.webkitFullscreenElement) document.webkitExitFullscreen();
+    else if (video.webkitDisplayingFullscreen) video.webkitExitFullscreen?.();
+  }
+  async function rotate() {
+    if (stage.classList.contains("rotated") || orientationLocked) {
+      resetRotation();
+      revealControls();
+      return;
+    }
+    try {
+      if (fullscreenElement() !== stage) await enterFullscreen();
+      if (fullscreenElement() !== stage) {
+        showNotice("Use your device's rotation control in native fullscreen.");
+        return;
+      }
+      const target = innerWidth >= innerHeight ? "portrait" : "landscape";
+      try {
+        if (!screen.orientation?.lock) throw new Error("Rotation lock unavailable");
+        await screen.orientation.lock(target);
+        if (fullscreenElement() !== stage) { screen.orientation.unlock(); return; }
+        orientationLocked = true;
+      } catch (_) {
+        // A CSS rotation of the entire player is available if the phone or
+        // browser refuses screen orientation lock.
+        if (fullscreenElement() !== stage) return;
+        stage.classList.add("rotated");
+      }
+      $("rotateButton").setAttribute("aria-pressed", "true");
+    } catch (_) {
+      showNotice("Fullscreen rotation is unavailable. Enable auto-rotate on your phone.");
+    }
+    revealControls();
+  }
+
+  $("playPause").addEventListener("click", togglePlay);
+  $("soundFallback").addEventListener("click", () => requestPlayback(source, true, true));
+  video.addEventListener("play", updatePlayButton);
+  video.addEventListener("pause", () => {
+    // A pause from native media controls should also prevent autoplay retries.
+    if (source?.hasPlayed && !source.pending && video.paused) source.wantPlayback = false;
+    updatePlayButton();
+    revealControls();
+  });
+  video.addEventListener("ended", () => {
+    if (source) source.wantPlayback = false;
+    $("playerMessage").hidden = true;
+    updatePlayButton();
+    revealControls();
+  });
+  ["timeupdate", "loadedmetadata", "durationchange", "progress", "seeked"].forEach(event => video.addEventListener(event, formatTime));
+  video.addEventListener("waiting", () => {
+    if (source?.wantPlayback && !source.blocked) setLoading("Buffering…", "Waiting for more video data");
+  });
+  video.addEventListener("playing", () => {
+    if (!source) return;
+    source.hasPlayed = true;
+    $("playerMessage").hidden = true;
+    $("soundFallback").hidden = true;
+    $("errorMessage").hidden = true;
+    updatePlayButton();
+    revealControls();
+  });
+  video.addEventListener("error", () => {
+    if (!source || !video.error || !video.getAttribute("src")) return;
+    const reasons = { 1: "Playback was cancelled.", 2: "The browser could not fetch the video stream.", 3: "The browser could not decode this video.", 4: "This video format or stream is not supported by the browser." };
+    source.wantPlayback = false;
+    showError("Video playback error: " + (reasons[video.error.code] || "Unknown media error."));
+  });
+  video.addEventListener("volumechange", syncVolume);
+  const seek = $("seekBar");
+  seek.addEventListener("input", () => {
+    if (!finiteDuration()) return;
+    seeking = true;
+    seek.style.setProperty("--played", Number(seek.value) / 10 + "%");
+    $("playTime").textContent = duration(Number(seek.value) / 1000 * video.duration) + " / " + duration(video.duration);
+  });
+  seek.addEventListener("change", () => {
+    if (finiteDuration()) video.currentTime = Number(seek.value) / 1000 * video.duration;
+    seeking = false;
+    formatTime();
+    revealControls();
+  });
+  seek.addEventListener("pointercancel", () => { seeking = false; formatTime(); });
+  seek.addEventListener("blur", () => { if (seeking) { seeking = false; formatTime(); } });
+  $("muteButton").addEventListener("click", () => {
+    if (video.muted || video.volume === 0) {
+      video.muted = false;
+      if (video.volume === 0) video.volume = lastVolume || 1;
+    } else video.muted = true;
+    syncVolume();
+  });
+  $("volume").addEventListener("input", () => {
+    video.volume = Number($("volume").value);
+    video.muted = video.volume === 0;
+    syncVolume();
+  });
+  $("speedSelect").addEventListener("change", () => { video.playbackRate = Number($("speedSelect").value); });
+  $("subtitleSelect").addEventListener("change", event => {
+    if (!event.target.value) { clearSubtitle(); showNotice("Subtitles off"); }
+    else loadSubtitle(event.target.value);
+  });
+  $("fullscreenButton").addEventListener("click", async () => {
+    try {
+      if (fullscreenElement() === stage || video.webkitDisplayingFullscreen) await exitFullscreen();
+      else await enterFullscreen();
+    } catch (_) { showNotice("Fullscreen is not available in this browser."); }
     updateFullscreenButton();
   });
-  $("rotateButton").addEventListener("click", async () => {
-    try {
-      if (screen.orientation && screen.orientation.lock) {
-        if (screen.orientation.type.startsWith("landscape")) screen.orientation.unlock();
-        else await screen.orientation.lock("landscape");
-      } else {
-        showError("Screen rotation lock is not supported here. Use your phone's auto-rotate setting.");
-      }
-    } catch (_) {
-      showError("The browser blocked screen rotation. Enter fullscreen first or enable auto-rotate on your phone.");
-    }
+  $("rotateButton").addEventListener("click", rotate);
+  ["fullscreenchange", "webkitfullscreenchange"].forEach(event => document.addEventListener(event, updateFullscreenButton));
+  ["webkitbeginfullscreen", "webkitendfullscreen"].forEach(event => video.addEventListener(event, updateFullscreenButton));
+  ["pointermove", "pointerdown", "focusin"].forEach(event => stage.addEventListener(event, revealControls));
+  controls.addEventListener("focusout", revealControls);
+  video.addEventListener("click", () => {
+    if (stage.classList.contains("controls-hidden") || matchMedia("(pointer: coarse)").matches) revealControls();
+    else togglePlay();
   });
-  $("subtitleSelect").addEventListener("change", async () => {
-    // SRT/VTT conversion is intentionally not guessed here. VTT is supported natively;
-    // SRT needs a real parser/conversion step before it can be attached safely.
-    const selected = $("subtitleSelect").value;
-    if (!selected) {
-      Array.from(video.textTracks).forEach((track) => { track.mode = "disabled"; });
-      return;
+  stage.addEventListener("keydown", event => {
+    if (event.target !== stage && event.target !== video) return;
+    if (event.code === "Space" || event.key.toLowerCase() === "k") { event.preventDefault(); togglePlay(); }
+    else if (event.key.toLowerCase() === "m") $("muteButton").click();
+    else if (event.key.toLowerCase() === "f") $("fullscreenButton").click();
+    else if (finiteDuration() && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
+      event.preventDefault();
+      video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + (event.key === "ArrowRight" ? 5 : -5)));
     }
-    if (!selected.toLowerCase().endsWith(".vtt") || !currentTorrent) {
-      alert("This subtitle is an SRT file. SRT-to-VTT conversion will be added in the next player pass.");
-      $("subtitleSelect").value = "";
-      return;
-    }
-    const file = currentTorrent.files.find((f) => f.name === selected);
-    if (!file) return;
-    const blob = await new Promise((resolve, reject) => file.getBlob((err, result) => err ? reject(err) : resolve(result)));
-    const url = URL.createObjectURL(blob);
-    const track = document.createElement("track");
-    track.kind = "subtitles";
-    track.label = selected;
-    track.srclang = "en";
-    track.src = url;
-    video.append(track);
-    track.track.mode = "showing";
+    revealControls();
   });
-  $("qualitySelect").disabled = true;
-  $("qualitySelect").title = "Quality selection requires separate authorized video encodes; a single torrent file has one quality.";
   $("closePlayer").addEventListener("click", stopCurrent);
-  window.addEventListener("beforeinstallprompt", (event) => {
+  window.addEventListener("beforeinstallprompt", event => {
     event.preventDefault();
     deferredInstall = event;
     $("installButton").hidden = false;
   });
   $("installButton").addEventListener("click", async () => {
     if (!deferredInstall) return;
-    deferredInstall.prompt();
-    await deferredInstall.userChoice;
-    deferredInstall = null;
-    $("installButton").hidden = true;
+    try { await deferredInstall.prompt(); await deferredInstall.userChoice; }
+    finally { deferredInstall = null; $("installButton").hidden = true; }
   });
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(console.warn));
   }
+  resetStats();
+  updatePlayButton();
+  syncVolume();
   loadCatalogue();
 })();
