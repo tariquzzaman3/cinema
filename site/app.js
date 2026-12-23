@@ -186,20 +186,30 @@ import WebTorrent from "https://esm.sh/webtorrent@3.0.21/dist/webtorrent.min.js"
           video.load();
           $("soundFallback").hidden = true;
           setLoading("Loading video stream…", mediaFile.name);
-          let playbackAttempted = false;
+          let playbackInFlight = false;
+          let playbackAllowed = false;
           const tryPlayback = () => {
-            if (playbackAttempted) return;
-            playbackAttempted = true;
+            if (playbackInFlight || playbackAllowed || video.readyState < HTMLMediaElement.HAVE_METADATA) return;
+            playbackInFlight = true;
             video.muted = false;
             video.volume = Number($("volume").value);
             video.play().then(() => {
+              playbackAllowed = true;
               $("soundFallback").hidden = true;
               $("playerMessage").hidden = true;
-            }).catch(() => {
-              $("playerMessage").hidden = true;
-              $("soundFallback").hidden = false;
-              $("soundFallback").textContent = "▶ Play with sound";
-            });
+            }).catch((error) => {
+              if (error && error.name === "NotAllowedError") {
+                $("playerMessage").hidden = true;
+                $("soundFallback").hidden = false;
+                $("soundFallback").textContent = "▶ Play with sound";
+                playbackAllowed = true;
+              } else {
+                playbackAllowed = false;
+                $("playerMessage").hidden = false;
+                $("playerMessage").querySelector("strong").textContent = "Waiting for video data…";
+                $("playerMessageDetail").textContent = "Playback will retry when the stream is ready";
+              }
+            }).finally(() => { playbackInFlight = false; });
           };
           video.addEventListener("loadedmetadata", tryPlayback, { once: true });
           video.addEventListener("canplay", tryPlayback, { once: true });
@@ -260,7 +270,15 @@ import WebTorrent from "https://esm.sh/webtorrent@3.0.21/dist/webtorrent.min.js"
     $("volume").value = String(video.volume);
   });
   $("seekBar").addEventListener("input", () => {
-    if (Number.isFinite(video.duration)) video.currentTime = Number($("seekBar").value) / 1000 * video.duration;
+    if (Number.isFinite(video.duration) && video.duration > 0) {
+      const target = Number($("seekBar").value) / 1000 * video.duration;
+      $("playTime").textContent = duration(target) + " / " + duration(video.duration);
+    }
+  });
+  $("seekBar").addEventListener("change", () => {
+    if (Number.isFinite(video.duration) && video.duration > 0) {
+      video.currentTime = Number($("seekBar").value) / 1000 * video.duration;
+    }
   });
   $("muteButton").addEventListener("click", () => { video.muted = !video.muted; });
   $("volume").addEventListener("input", () => { video.volume = Number($("volume").value); video.muted = video.volume === 0; });
@@ -271,11 +289,33 @@ import WebTorrent from "https://esm.sh/webtorrent@3.0.21/dist/webtorrent.min.js"
       $("soundFallback").textContent = "Tap again to allow playback";
     });
   });
+  function updateFullscreenButton() {
+    const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    $("fullscreenButton").textContent = active ? "⤢" : "⛶";
+    $("fullscreenButton").setAttribute("aria-label", active ? "Exit fullscreen" : "Enter fullscreen");
+    $("fullscreenButton").title = active ? "Exit fullscreen" : "Fullscreen";
+  }
+  document.addEventListener("fullscreenchange", updateFullscreenButton);
+  document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
   $("fullscreenButton").addEventListener("click", async () => {
+    const stage = $("videoStage");
     try {
-      if (!document.fullscreenElement) await $("videoStage").requestFullscreen();
-      else await document.exitFullscreen();
-    } catch (_) { showError("Fullscreen is not available in this browser."); }
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } else if (stage.requestFullscreen) {
+        await stage.requestFullscreen();
+      } else if (stage.webkitRequestFullscreen) {
+        stage.webkitRequestFullscreen();
+      } else if (video.webkitEnterFullscreen) {
+        video.webkitEnterFullscreen();
+      } else {
+        showError("Fullscreen is not available in this browser. Rotate your phone and use the browser's full-screen option if available.");
+      }
+    } catch (_) {
+      showError("The browser could not enter fullscreen. Try rotating your phone or using its auto-rotate setting.");
+    }
+    updateFullscreenButton();
   });
   $("rotateButton").addEventListener("click", async () => {
     try {
