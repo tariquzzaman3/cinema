@@ -780,7 +780,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     finally { deferredInstall = null; $("installButton").hidden = true; }
   });
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(console.warn));
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(registration => registration.update().catch(() => {})).catch(console.warn));
   }
   resetStats();
   updatePlayButton();
