@@ -1,4 +1,4 @@
-const CACHE = "opencinema-shell-v6";
+const CACHE = "opencinema-shell-v7";
 let webTorrentCancellable = false;
 
 function webTorrentFetchResponse(event) {
@@ -72,14 +72,16 @@ async function serveWebTorrentRequest({ request }) {
   }), data);
 }
 
-const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./data/catalog.json"];
+const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./player-utils.js", "./manifest.webmanifest", "./icon.svg", "./data/catalog.json"];
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
-  self.skipWaiting();
+  event.waitUntil(caches.open(CACHE)
+    .then((cache) => cache.addAll(SHELL.map((path) => new Request(path, { cache: "reload" }))))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))));
-  self.clients.claim();
+  event.waitUntil(caches.keys()
+    .then((keys) => Promise.all(keys.filter((key) => key.startsWith("opencinema-shell-") && key !== CACHE).map((key) => caches.delete(key))))
+    .then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
