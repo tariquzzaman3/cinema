@@ -1,30 +1,75 @@
 #!/usr/bin/env python3
-"""Build a rights-review queue and approved catalogue from a CSV.
+"""Build a conservative approved catalogue and a human review queue.
 
-This importer does not scrape websites, download torrents, or decide copyright.
-A person must verify rights and provide a supporting evidence URL.
+This importer does not scrape websites, download torrents, inspect media files,
+or decide copyright. Approval requires a human to verify the exact file and
+provide evidence for the video, audio, restoration, and distribution scope.
 """
 import csv
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 INPUT = ROOT / "input" / "movies.csv"
 OUTPUT = ROOT / "output"
-APPROVED_STATUSES = {
+
+APPROVED_RIGHTS = {
     "verified_public_domain",
     "verified_open_license",
     "permission_granted",
 }
-ALL_STATUSES = APPROVED_STATUSES | {"unverified", "rejected"}
+VIDEO_STATUSES = APPROVED_RIGHTS | {"unverified", "rejected"}
+AUDIO_STATUSES = APPROVED_RIGHTS | {"no_audio", "unverified", "rejected"}
+RESTORATION_STATUSES = APPROVED_RIGHTS | {
+    "not_applicable", "unverified", "rejected"
+}
+SOURCE_ACCESS_STATUSES = {
+    "manual_only",
+    "automation_allowed",
+    "permission_granted",
+    "not_checked",
+    "prohibited",
+}
 FIELDS = [
-    "title", "year", "source_name", "source_url", "torrent_url",
-    "magnet_uri", "rights_status", "rights_evidence_url", "license", "notes",
+    "title",
+    "year",
+    "source_name",
+    "source_url",
+    "torrent_url",
+    "magnet_uri",
+    "video_rights_status",
+    "video_rights_evidence_url",
+    "audio_track_description",
+    "audio_rights_status",
+    "audio_rights_evidence_url",
+    "restoration_rights_status",
+    "restoration_rights_evidence_url",
+    "distribution_scope",
+    "distribution_rights_evidence_url",
+    "source_access_status",
+    "source_access_evidence_url",
+    "file_name",
+    "file_sha256",
+    "license",
+    "notes",
 ]
 
 
 def clean(row):
     return {field: (row.get(field) or "").strip() for field in FIELDS}
+
+
+def check_rights(row, field, allowed_statuses, label, reasons):
+    status = row[field].casefold()
+    if status not in allowed_statuses:
+        reasons.append(f"Unknown or missing {field}")
+    elif status not in APPROVED_RIGHTS and status not in {"no_audio", "not_applicable"}:
+        reasons.append(f"{label} rights are not cleared")
+    if status in APPROVED_RIGHTS | {"no_audio", "not_applicable"}:
+        evidence_field = field.replace("_status", "_evidence_url")
+        if not row[evidence_field]:
+            reasons.append(f"Missing {label.lower()} rights evidence URL")
 
 
 def main():
@@ -54,18 +99,39 @@ def main():
                 continue
             seen.add(key)
 
-            status = row["rights_status"].casefold()
             reasons = []
-            if status not in ALL_STATUSES:
-                reasons.append("Unknown or missing rights_status")
-            elif status not in APPROVED_STATUSES:
-                reasons.append("Rights status is not approved")
-            if status in APPROVED_STATUSES and not row["rights_evidence_url"]:
-                reasons.append("Missing rights evidence URL")
+            check_rights(row, "video_rights_status", VIDEO_STATUSES, "Video", reasons)
+            check_rights(row, "audio_rights_status", AUDIO_STATUSES, "Audio", reasons)
+            check_rights(
+                row, "restoration_rights_status", RESTORATION_STATUSES,
+                "Restoration", reasons
+            )
+
+            if not row["audio_track_description"]:
+                reasons.append("Missing audio track description")
+            if not row["distribution_scope"]:
+                reasons.append("Missing distribution scope (for example, Bangladesh only or worldwide)")
+            if not row["distribution_rights_evidence_url"]:
+                reasons.append("Missing evidence for the distribution scope")
             if not row["source_url"]:
                 reasons.append("Missing source page URL")
             if not row["torrent_url"] and not row["magnet_uri"]:
                 reasons.append("No torrent URL or magnet URI supplied")
+
+            access_status = row["source_access_status"].casefold()
+            if access_status not in SOURCE_ACCESS_STATUSES:
+                reasons.append("Unknown or missing source_access_status")
+            elif access_status == "not_checked":
+                reasons.append("Source access terms have not been checked")
+            elif access_status == "prohibited":
+                reasons.append("Source prohibits the planned access method")
+            elif not row["source_access_evidence_url"]:
+                reasons.append("Missing evidence for source access permission")
+
+            if not row["file_name"]:
+                reasons.append("Exact media file has not been identified")
+            if not re.fullmatch(r"[0-9a-fA-F]{64}", row["file_sha256"]):
+                reasons.append("Missing or invalid SHA-256 for the exact media file")
 
             row["import_line"] = str(line_number)
             if reasons:
