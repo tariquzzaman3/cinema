@@ -460,7 +460,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
       });
       list.append(choice);
     });
-    const selected = select.selectedOptions[0]?.textContent || "";
+    const selected = Array.from(select.options).find(option => option.value === select.value)?.textContent || "";
     if (kind === "subtitle") button.textContent = selected === "Subtitles off" ? "CC Off" : "CC " + selected;
     else if (kind === "speed") button.textContent = selected + " Speed";
     else button.textContent = /original quality/i.test(selected) ? "Quality" : "Quality · " + selected;
