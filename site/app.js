@@ -135,27 +135,42 @@
       client = new WebTorrent();
       currentTorrent = client.add(movie.magnet_uri, { announce: movie.announce || undefined }, (torrent) => {
         currentTorrent = torrent;
-        const mediaFile = torrent.files.find((f) => /\.(mp4|webm|m4v|ogv)$/i.test(f.name));
-        if (!mediaFile) {
+        const mediaFiles = torrent.files.filter((f) => /\.(mp4|webm|m4v|ogv)$/i.test(f.name));
+        if (!mediaFiles.length) {
           showError("No browser-playable MP4, WebM or OGV video was found in this torrent.");
           return;
         }
-        $("playerMessageDetail").textContent = "Preparing " + mediaFile.name;
-        mediaFile.renderTo(video, { autoplay: false }, (error) => {
-          if (error) {
-            showError("Could not open this video in the browser: " + error.message);
-            return;
-          }
-          $("playerMessage").hidden = true;
-          video.muted = false;
-          video.volume = Number($("volume").value);
-          video.play().then(() => {
-            $("soundFallback").hidden = true;
-          }).catch(() => {
-            $("soundFallback").hidden = false;
-            $("soundFallback").textContent = "▶ Play with sound";
+        const quality = $("qualitySelect");
+        quality.replaceChildren(new Option("Auto quality", "auto"));
+        mediaFiles.forEach((file, index) => quality.append(new Option(file.name, String(index))));
+        quality.disabled = mediaFiles.length < 2;
+        quality.title = mediaFiles.length < 2 ? "This torrent contains only one video version." : "Choose an available video file/version.";
+        const attachMediaFile = (mediaFile) => {
+          video.pause();
+          video.removeAttribute("src");
+          video.load();
+          setLoading("Preparing video…", mediaFile.name);
+          mediaFile.renderTo(video, { autoplay: false }, (error) => {
+            if (error) {
+              showError("Could not open this video in the browser: " + error.message);
+              return;
+            }
+            $("playerMessage").hidden = true;
+            video.muted = false;
+            video.volume = Number($("volume").value);
+            video.play().then(() => {
+              $("soundFallback").hidden = true;
+            }).catch(() => {
+              $("soundFallback").hidden = false;
+              $("soundFallback").textContent = "▶ Play with sound";
+            });
           });
-        });
+        };
+        attachMediaFile(mediaFiles[0]);
+        quality.onchange = () => {
+          const index = Number(quality.value);
+          if (Number.isInteger(index) && mediaFiles[index]) attachMediaFile(mediaFiles[index]);
+        };
         buildSubtitleOptions(torrent.files);
         updateTorrentStats();
       });
