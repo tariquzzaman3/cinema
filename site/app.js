@@ -127,6 +127,9 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     $("qualitySelect").replaceChildren(new Option("Original quality", "0"));
     $("qualitySelect").disabled = true;
     $("qualitySelect").onchange = null;
+    renderPlayerMenu("subtitleSelect", "subtitleMenuButton", "subtitleMenuPanel", "subtitleMenuOptions", "subtitle");
+    renderPlayerMenu("speedSelect", "speedMenuButton", "speedMenuPanel", "speedMenuOptions", "speed"); 
+    renderPlayerMenu("qualitySelect", "qualityMenuButton", "qualityMenuPanel", "qualityMenuOptions", "quality");
     $("playerSection").hidden = true;
     $("soundFallback").hidden = true;
     $("errorMessage").hidden = true;
@@ -278,6 +281,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
         )));
         quality.disabled = items.length < 2;
         quality.title = items.length < 2 ? "One video encode is available." : variants ? "Choose an available video quality." : "Choose a video file.";
+        renderPlayerMenu("qualitySelect", "qualityMenuButton", "qualityMenuPanel", "qualityMenuOptions", "quality");
         buildSubtitleOptions(readyTorrent.files);
         attachMediaFile(items[0].file, session);
         quality.onchange = () => {
@@ -321,6 +325,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
       video.playbackRate = Number($("speedSelect").value);
       if ($("qualitySelect").disabled && video.videoHeight) {
         $("qualitySelect").options[0].textContent = video.videoHeight + "p · Original";
+        renderPlayerMenu("qualitySelect", "qualityMenuButton", "qualityMenuPanel", "qualityMenuOptions", "quality");
       }
       formatTime();
       if (selectedSubtitle && $("subtitleSelect").value === selectedSubtitle) loadSubtitle(selectedSubtitle);
@@ -431,6 +436,62 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     $("volume").value = String(video.muted ? 0 : video.volume);
   }
 
+  function closePlayerMenus() {
+    document.querySelectorAll(".player-menu-panel").forEach(panel => { panel.hidden = true; });
+    document.querySelectorAll(".player-menu-button").forEach(button => button.setAttribute("aria-expanded", "false"));
+  }
+  function renderPlayerMenu(selectId, buttonId, panelId, optionsId, kind) {
+    const select = $(selectId), button = $(buttonId), panel = $(panelId), list = $(optionsId);
+    if (!select || !button || !panel || !list) return;
+    list.replaceChildren();
+    Array.from(select.options).forEach(option => {
+      const choice = document.createElement("button");
+      choice.type = "button";
+      choice.className = "player-menu-option";
+      choice.textContent = option.textContent;
+      choice.disabled = option.disabled;
+      choice.setAttribute("aria-pressed", String(option.value === select.value));
+      choice.addEventListener("click", () => {
+        if (option.disabled) return;
+        select.value = option.value;
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        closePlayerMenus();
+        renderPlayerMenu(selectId, buttonId, panelId, optionsId, kind);
+      });
+      list.append(choice);
+    });
+    const selected = select.selectedOptions[0]?.textContent || "";
+    if (kind === "subtitle") button.textContent = selected === "Subtitles off" ? "CC Off" : "CC " + selected;
+    else if (kind === "speed") button.textContent = selected + " Speed";
+    else button.textContent = /original quality/i.test(selected) ? "Quality" : "Quality · " + selected;
+    button.disabled = false;
+    button.setAttribute("aria-expanded", String(!panel.hidden));
+  }
+  function setupPlayerMenus() {
+    const menus = [
+      ["subtitleSelect", "subtitleMenuButton", "subtitleMenuPanel", "subtitleMenuOptions", "subtitle"],
+      ["speedSelect", "speedMenuButton", "speedMenuPanel", "speedMenuOptions", "speed"],
+      ["qualitySelect", "qualityMenuButton", "qualityMenuPanel", "qualityMenuOptions", "quality"]
+    ];
+    menus.forEach(([selectId, buttonId, panelId, optionsId, kind]) => {
+      $(buttonId).addEventListener("click", () => {
+        const panel = $(panelId);
+        const willOpen = panel.hidden;
+        closePlayerMenus();
+        panel.hidden = !willOpen;
+        $(buttonId).setAttribute("aria-expanded", String(willOpen));
+        if (willOpen) renderPlayerMenu(selectId, buttonId, panelId, optionsId, kind);
+      });
+      renderPlayerMenu(selectId, buttonId, panelId, optionsId, kind);
+    });
+    document.addEventListener("pointerdown", event => {
+      if (!event.target.closest(".player-menu")) closePlayerMenus();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closePlayerMenus();
+    });
+  }
+
   function buildSubtitleOptions(files) {
     clearSubtitle();
     subtitleFiles = files.filter(file => /\.(srt|vtt)$/i.test(file.name));
@@ -443,6 +504,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
       select.append(option);
     });
     select.disabled = subtitleFiles.length === 0;
+    renderPlayerMenu("subtitleSelect", "subtitleMenuButton", "subtitleMenuPanel", "subtitleMenuOptions", "subtitle");
   }
   async function loadSubtitle(selected) {
     clearSubtitle();
@@ -453,7 +515,8 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     const state = source;
     const valid = () => subtitleToken === token && sourceActive(state);
     try {
-      if (file.length > 5 * 1024 * 1024) throw new Error("This subtitle is too large.");
+      const subtitleSize = Number(file.length ?? file.size ?? 0);
+      if (subtitleSize > 5 * 1024 * 1024) throw new Error("This subtitle is too large (maximum 5 MB).");
       showNotice("Loading subtitle…");
       const contents = await file.arrayBuffer();
       if (!valid()) return;
@@ -555,6 +618,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     revealControls();
   }
 
+  setupPlayerMenus();
   $("playPause").addEventListener("click", togglePlay);
   $("soundFallback").addEventListener("click", () => requestPlayback(source, true, true));
   video.addEventListener("play", updatePlayButton);
@@ -617,10 +681,30 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     video.muted = video.volume === 0;
     syncVolume();
   });
-  $("speedSelect").addEventListener("change", () => { video.playbackRate = Number($("speedSelect").value); });
+  $("speedSelect").addEventListener("change", () => {
+    video.playbackRate = Number($("speedSelect").value);
+    renderPlayerMenu("speedSelect", "speedMenuButton", "speedMenuPanel", "speedMenuOptions", "speed");
+  });
   $("subtitleSelect").addEventListener("change", event => {
     if (!event.target.value) { clearSubtitle(); showNotice("Subtitles off"); }
     else loadSubtitle(event.target.value);
+    renderPlayerMenu("subtitleSelect", "subtitleMenuButton", "subtitleMenuPanel", "subtitleMenuOptions", "subtitle");
+  });
+  $("subtitleUploadInput").addEventListener("change", event => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!/\.(srt|vtt)$/i.test(file.name)) { showNotice("Choose an .srt or .vtt subtitle file."); return; }
+    if (file.size > 5 * 1024 * 1024) { showNotice("Subtitle file is too large. Maximum size is 5 MB."); return; }
+    if (!source) { showNotice("Start a movie before adding its subtitle."); return; }
+    subtitleFiles.push(file);
+    const index = subtitleFiles.length - 1;
+    $("subtitleSelect").append(new Option("Device: " + file.name, String(index)));
+    $("subtitleSelect").disabled = false;
+    $("subtitleSelect").value = String(index);
+    renderPlayerMenu("subtitleSelect", "subtitleMenuButton", "subtitleMenuPanel", "subtitleMenuOptions", "subtitle");
+    closePlayerMenus();
+    loadSubtitle(String(index));
   });
   $("fullscreenButton").addEventListener("click", async () => {
     try {
