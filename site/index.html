@@ -55,11 +55,35 @@
                 <input id="volume" class="volume-slider" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
               </div>
               <div class="control-group">
-                <select id="subtitleSelect" class="player-select" aria-label="Subtitles" title="Subtitles" disabled><option value="">Subtitles off</option></select>
-                <select id="speedSelect" class="player-select" aria-label="Playback speed" title="Playback speed">
-                  <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
-                </select>
-                <select id="qualitySelect" class="player-select" aria-label="Playback quality" disabled><option value="0">Original quality</option></select>
+                <div class="player-menu" id="subtitleMenu">
+                  <button type="button" class="player-menu-button" id="subtitleMenuButton" aria-expanded="false" aria-controls="subtitleMenuPanel">CC Subtitles</button>
+                  <div class="player-menu-panel" id="subtitleMenuPanel" hidden>
+                    <div class="player-menu-heading">Subtitles</div>
+                    <div class="player-menu-options" id="subtitleMenuOptions"></div>
+                    <div class="player-menu-divider"></div>
+                    <label class="player-menu-upload" for="subtitleUploadInput">＋ Upload subtitle from device</label>
+                    <input id="subtitleUploadInput" type="file" accept=".srt,.vtt,application/x-subrip,text/vtt" hidden>
+                  </div>
+                  <select id="subtitleSelect" class="player-select" aria-label="Subtitles" title="Subtitles" disabled><option value="">Subtitles off</option></select>
+                </div>
+                <div class="player-menu" id="speedMenu">
+                  <button type="button" class="player-menu-button" id="speedMenuButton" aria-expanded="false" aria-controls="speedMenuPanel">1× Speed</button>
+                  <div class="player-menu-panel" id="speedMenuPanel" hidden>
+                    <div class="player-menu-heading">Playback speed</div>
+                    <div class="player-menu-options" id="speedMenuOptions"></div>
+                  </div>
+                  <select id="speedSelect" class="player-select" aria-label="Playback speed" title="Playback speed">
+                    <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
+                  </select>
+                </div>
+                <div class="player-menu" id="qualityMenu">
+                  <button type="button" class="player-menu-button" id="qualityMenuButton" aria-expanded="false" aria-controls="qualityMenuPanel">Quality</button>
+                  <div class="player-menu-panel" id="qualityMenuPanel" hidden>
+                    <div class="player-menu-heading">Video quality</div>
+                    <div class="player-menu-options" id="qualityMenuOptions"></div>
+                  </div>
+                  <select id="qualitySelect" class="player-select" aria-label="Playback quality" disabled><option value="0">Original quality</option></select>
+                </div>
                 <button id="rotateButton" class="control-button" aria-label="Rotate screen" aria-pressed="false" title="Rotate screen">↻</button>
                 <button id="fullscreenButton" class="control-button" aria-label="Enter fullscreen" title="Fullscreen">⛶</button>
               </div>
