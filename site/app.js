@@ -449,7 +449,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     Array.from(select.options).forEach(option => {
       const choice = document.createElement("button");
       choice.type = "button"; choice.className = "player-menu-option";
-      choice.textContent = option.textContent; choice.disabled = option.disabled;
+      choice.textContent = option.textContent; choice.disabled = option.disabled || (selectId === "qualitySelect" && select.disabled);
       choice.setAttribute("aria-pressed", String(option.value === select.value));
       choice.addEventListener("click", () => {
         if (option.disabled) return;
@@ -519,7 +519,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
   function stopAmbientSampling(){if(ambientTimer!==null)clearInterval(ambientTimer);ambientTimer=null;}
   function startAmbientSampling(){stopAmbientSampling();if(ambientEnabled&&!video.paused){sampleAmbientColors();ambientTimer=setInterval(sampleAmbientColors,700);}}
   function setAmbientMode(enabled){
-    ambientEnabled=Boolean(enabled); $("videoSurface").classList.toggle("ambient-mode",ambientEnabled);
+    ambientEnabled=Boolean(enabled); $("videoSurface").classList[ambientEnabled ? "add" : "remove"]("ambient-mode");
     $("ambientToggle").setAttribute("aria-pressed",String(ambientEnabled)); $("ambientToggle").textContent=ambientEnabled?"On":"Off";
     if(ambientEnabled)startAmbientSampling();else stopAmbientSampling();
   }
