@@ -48,14 +48,6 @@ A film must not be published until a human has checked the exact media file, vid
 
 The catalogue is currently empty on purpose. Häxan and Big Buck Bunny remain unverified in the review queue.
 
-## Final player test
-
-A temporary Sintel test route is available at:
-
-https://tariquzzaman3.github.io/opencinema-importer/?test=sintel
-
-This route is for the final live player check only. Sintel is injected as a temporary test item and is not included in the public movie catalogue. Remove the temporary test route after the final live test is accepted.
-
 ## Deployment
 
 GitHub Actions validates the player and runs the regression tests before publishing the `site/` directory to GitHub Pages. Relevant changes pushed to `main` trigger deployment automatically. Manual deployment is also available from **Actions → Publish OpenCinema website**.
