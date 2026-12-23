@@ -1,6 +1,15 @@
 name: Publish OpenCinema website
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "site/**"
+      - "input/movies.csv"
+      - "importer.py"
+      - "tests/player-*.test.mjs"
+      - ".github/workflows/deploy-site.yml"
   workflow_dispatch:
 
 permissions:
@@ -22,7 +31,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Validate player
+      - name: Validate player and run regression tests
         run: |
           node --check site/app.js
           node --check site/player-utils.js
@@ -53,4 +62,3 @@ jobs:
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
-
