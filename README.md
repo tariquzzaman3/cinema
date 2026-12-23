@@ -89,3 +89,9 @@ If Python 3 is installed:
 ```bash
 python3 importer.py
 ```
+
+## First frontend implementation
+
+The initial installable PWA and WebTorrent player are in **[site/](site/)**. Start with [site/README.md](site/README.md) for the catalogue format, current player features, limitations, and preview/publishing notes.
+
+The catalogue is intentionally empty until a film passes the full rights and exact-file review. The frontend does not treat a torrent listing as distribution permission.
