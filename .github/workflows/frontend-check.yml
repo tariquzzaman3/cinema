@@ -12,6 +12,7 @@ on:
       - ".github/workflows/discover-films.yml"
       - ".github/workflows/deploy-site.yml"
       - ".github/workflows/frontend-check.yml"
+  pull_request:
   workflow_dispatch:
 
 permissions:
