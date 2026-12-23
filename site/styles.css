@@ -97,7 +97,7 @@ video::cue{color:#fff;background:rgba(0,0,0,.78);font-family:system-ui,sans-seri
 /* Unified YouTube-style settings gear, subtitle appearance and ambient glow. */
 .video-surface{isolation:isolate}
 .video-surface.ambient-mode::before{content:"";position:absolute;z-index:0;inset:-18%;pointer-events:none;background:radial-gradient(ellipse at 12% 52%,var(--ambient-left,#5b6b8a) 0,transparent 43%),radial-gradient(ellipse at 88% 48%,var(--ambient-right,#806b5b) 0,transparent 43%),radial-gradient(ellipse at 50% 0,var(--ambient-top,#536b80) 0,transparent 48%);filter:blur(42px) saturate(1.35);opacity:.78;transform:scale(1.05)}
-.video-surface.ambient-mode video{position:relative;z-index:1}
+.video-surface.ambient-mode video{position:absolute;inset:3%;width:94%;height:94%;z-index:1}
 video::cue{color:var(--caption-color,#fff);background:var(--caption-background,rgba(0,0,0,.8));font-size:var(--caption-size,100%);font-family:var(--caption-font,system-ui,sans-serif)}
 .settings-menu{position:relative;display:inline-flex;align-items:center}
 .settings-button{font-size:21px!important;border-radius:50%;background:#111722d9}
