@@ -1,9 +1,12 @@
+import WebTorrent from "https://esm.sh/webtorrent@3.0.21/dist/webtorrent.min.js";
+
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
   const video = $("video");
   let client = null;
   let currentTorrent = null;
+  let webtorrentRegistration = null;
   let deferredInstall = null;
   let progressTimer = null;
   let selectedMovie = null;
@@ -143,12 +146,31 @@
     $("playerTitle").textContent = safeText(movie.title);
     $("playerSection").scrollIntoView({ behavior: "smooth", block: "start" });
     setLoading("Connecting to peers…", "Finding WebRTC-compatible peers");
-    if (!window.WebTorrent) {
+    if (typeof WebTorrent !== "function") {
       showError("The WebTorrent library could not load. Check your internet connection and reload.");
       return;
     }
+    if (!WebTorrent.WEBRTC_SUPPORT) {
+      showError("This browser does not support WebRTC, which is required for browser torrent playback.");
+      return;
+    }
     try {
+      setLoading("Preparing video streaming…", "Starting the browser streaming service");
+      webtorrentRegistration = await navigator.serviceWorker.register("./webtorrent/sw.min.js", { scope: "./webtorrent/" });
+      const worker = webtorrentRegistration.installing || webtorrentRegistration.waiting || webtorrentRegistration.active;
+      if (!worker) throw new Error("The video streaming service worker could not start.");
+      if (worker.state !== "activated") {
+        await new Promise((resolve, reject) => {
+          const onState = () => {
+            if (worker.state === "activated") { worker.removeEventListener("statechange", onState); resolve(); }
+            else if (worker.state === "redundant") { worker.removeEventListener("statechange", onState); reject(new Error("The video streaming service worker failed to activate.")); }
+          };
+          worker.addEventListener("statechange", onState);
+          onState();
+        });
+      }
       client = new WebTorrent();
+      client.createServer({ controller: webtorrentRegistration });
       currentTorrent = client.add(movie.magnet_uri, { announce: movie.announce || undefined }, (torrent) => {
         currentTorrent = torrent;
         const mediaFiles = torrent.files.filter((f) => /\.(mp4|webm|m4v|ogv)$/i.test(f.name));
@@ -165,22 +187,30 @@
           video.pause();
           video.removeAttribute("src");
           video.load();
-          setLoading("Preparing video…", mediaFile.name);
-          mediaFile.renderTo(video, { autoplay: false }, (error) => {
-            if (error) {
-              showError("Could not open this video in the browser: " + error.message);
-              return;
-            }
-            $("playerMessage").hidden = true;
+          $("soundFallback").hidden = true;
+          setLoading("Loading video stream…", mediaFile.name);
+          let playbackAttempted = false;
+          const tryPlayback = () => {
+            if (playbackAttempted) return;
+            playbackAttempted = true;
             video.muted = false;
             video.volume = Number($("volume").value);
             video.play().then(() => {
               $("soundFallback").hidden = true;
+              $("playerMessage").hidden = true;
             }).catch(() => {
+              $("playerMessage").hidden = true;
               $("soundFallback").hidden = false;
               $("soundFallback").textContent = "▶ Play with sound";
             });
-          });
+          };
+          video.addEventListener("loadedmetadata", tryPlayback, { once: true });
+          video.addEventListener("canplay", tryPlayback, { once: true });
+          try {
+            mediaFile.streamTo(video);
+          } catch (error) {
+            showError("Could not create the video stream: " + error.message);
+          }
         };
         attachMediaFile(mediaFiles[0]);
         quality.onchange = () => {
