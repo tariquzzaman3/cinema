@@ -21,6 +21,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Run Python discovery and importer tests
+        env:
+          TZ: Asia/Dhaka
+        run: python -m unittest discover -s tests -p 'test_*.py'
       - name: Check JavaScript syntax
         run: |
           node --check site/app.js
