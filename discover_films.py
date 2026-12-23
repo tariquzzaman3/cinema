@@ -58,7 +58,7 @@ def video_files(files):
     found = []
     for item in files or []:
         name = str(item.get("name") or "")
-        if Path(name).suffix.lower() in VIDEO_EXTENSIONS and not item.get("private"):
+        if Path(name).suffix.lower() in VIDEO_EXTENSIONS and str(item.get("private", "")).lower() not in {"true", "1"}:
             found.append(name)
     return found
 
@@ -171,7 +171,7 @@ def main():
     args.state.parent.mkdir(parents=True, exist_ok=True)
     args.queue.parent.mkdir(parents=True, exist_ok=True)
     args.state.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", "utf-8")
-    args.queue.write_text(json.dumps(queue, ensure_ascii=False, indent=2) + "\\n", "utf-8")
+    args.queue.write_text(json.dumps(queue, ensure_ascii=False, indent=2) + "\n", "utf-8")
     print(f"Discovery complete: {len(found)} new candidates (maximum {MAX_PER_DAY}); none were approved or published.")
 
 
