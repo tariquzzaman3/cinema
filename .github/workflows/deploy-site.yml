@@ -18,6 +18,16 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate player
+        run: |
+          node --check site/app.js
+          node --check site/player-utils.js
+          node --check site/sw.js
+          node --test tests/player-*.test.mjs
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -43,3 +53,4 @@ jobs:
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
+
