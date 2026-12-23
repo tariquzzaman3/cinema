@@ -1,42 +1,51 @@
-# OpenCinema Importer
+# OpenCinema
 
-A free, lightweight importer foundation for the OpenCinema catalogue of public-domain and openly licensed films.
+OpenCinema is a free, installable web app for watching films that are cleared for public distribution. It is hosted as a static site on GitHub Pages and uses a browser-based WebTorrent player.
 
-## Current milestone
+**Live website:** https://tariquzzaman3.github.io/opencinema-importer/
 
-This project uses a manually prepared CSV and a free GitHub Actions workflow to create:
+## Current release status
 
-- `output/approved.json` — only records that pass the project's required rights-evidence and exact-file checks.
-- `output/review.csv` — everything incomplete, uncertain, or not cleared.
+- The PWA shell and player are implemented.
+- The player is tested with automated browser-behaviour mocks and a temporary Sintel torrent test route.
+- The public catalogue is intentionally empty. A film is added only after a human has verified the exact media file, all video/audio/restoration rights, distribution territory, and source-access permission.
+- Häxan and Big Buck Bunny remain in the review queue. Do not publish them from the current records.
 
-It uses Python's standard library. No paid API, database, server, or hosting service is required for this importer.
+The Sintel test route is temporary and is not part of the public catalogue. It is only for checking the live streaming player.
 
-## Important: a movie title is not a rights clearance
+## Free hosting and deployment
 
-A torrent listing or an old release year does **not** prove that a particular copy can be redistributed. The original film, soundtrack, restoration, subtitles, and other additions may have different rights. Copyright rules also differ by country.
+The website uses GitHub Pages. There is no paid hosting, application server, or database.
 
-The importer does not make legal determinations. It only checks that a human reviewer has filled in the required fields. A successful GitHub Actions run is a data-validation result, **not** legal approval.
+Changes to the website, importer catalogue input, or player tests on `main` automatically run the publish workflow. The workflow runs JavaScript syntax checks and player regression tests, builds the rights-cleared catalogue, then deploys the static `site/` directory. It can also be run manually from **Actions → Publish OpenCinema website**.
 
-Read **[RIGHTS_REVIEW.md](RIGHTS_REVIEW.md)** before approving any film.
+## Rights review comes first
 
-## Use it in your browser
+A torrent link or an old release year does **not** prove that a particular copy can be redistributed. The original film, soundtrack, restoration, subtitles, posters, and other additions may have different rights. Copyright rules also differ by country.
 
-1. Open `input/movies.csv` in GitHub and choose the pencil icon to edit it.
-2. Add a row using the existing header. Do not remove or rename columns.
-3. Keep uncertain or incomplete fields blank and use `unverified` / `not_checked`; those records will remain in the review queue.
-4. Commit your changes to the `main` branch.
-5. GitHub Actions runs the importer automatically after a CSV change.
-6. Open **Actions → Validate movie catalogue**, select the latest run, and download the `opencinema-import-results` artifact.
+The importer does not make legal determinations. It checks that the required evidence fields are present and correctly formatted. A successful GitHub Actions run is a data-validation result, **not** legal approval.
 
-You can also run the workflow manually from **Actions → Validate movie catalogue → Run workflow**.
+Read [RIGHTS_REVIEW.md](RIGHTS_REVIEW.md) before approving any film.
 
-## CSV fields
+## Importer
 
-The header contains these fields:
+The importer uses Python's standard library and a manually prepared CSV:
 
-```csv
-title,year,source_name,source_url,torrent_url,magnet_uri,video_rights_status,video_rights_evidence_url,audio_track_description,audio_rights_status,audio_rights_evidence_url,restoration_rights_status,restoration_rights_evidence_url,distribution_scope,distribution_rights_evidence_url,source_access_status,source_access_evidence_url,file_name,file_sha256,license,notes
-```
+- `input/movies.csv` — human-reviewed candidate entries.
+- `output/approved.json` — entries that pass the required field and exact-file checks.
+- `output/review.csv` — incomplete or unverified entries.
+
+It does not scrape websites or download torrents. A public torrent link is not permission to scrape, mirror, rehost, or redistribute a film.
+
+## Website and player
+
+The installable PWA and player are in [`site/`](site/). See [`site/README.md`](site/README.md) for features, controls, testing notes, and browser limitations.
+
+## CSV fields and importer workflow
+
+Keep the existing CSV header unchanged. Add an entry only after verifying the exact file and supporting rights evidence. If any item is uncertain, leave it unverified so it remains in the review queue.
+
+For the detailed field definitions, approval requirements, and optional local importer command, see the sections below in this README and [RIGHTS_REVIEW.md](RIGHTS_REVIEW.md).
 
 ### Rights status values
 
@@ -50,7 +59,7 @@ For `video_rights_status` and `audio_rights_status`:
 
 For `audio_rights_status`, `no_audio` is also allowed only when the exact file has been inspected and evidence is supplied.
 
-For `restoration_rights_status`, the same approved statuses apply, plus `not_applicable` when evidence supports that no separately protected restoration/addition is present. Otherwise use `unverified` or `rejected`.
+For `restoration_rights_status`, the same approved statuses apply, plus `not_applicable` only when evidence supports that no separately protected restoration/addition is present.
 
 ### Source access values
 
@@ -62,36 +71,14 @@ For `restoration_rights_status`, the same approved statuses apply, plus `not_app
 
 These values concern access to the source website; they do not grant copyright to a film.
 
-### What must be present before approval
+### Required before approval
 
-- rights status and evidence for the original video;
+- video rights status and evidence;
 - audio-track description and rights evidence (or documented `no_audio`);
 - restoration status and evidence (or documented `not_applicable`);
 - distribution territory/scope and supporting evidence;
 - exact media filename and a 64-character SHA-256 checksum;
 - source page and torrent/magnet reference;
-- source access status and evidence.
+- source-access status and supporting evidence.
 
-A SHA-256 checksum identifies the exact file reviewed; it does not prove copyright status. A human must verify that all evidence is genuine and covers the exact edition and intended public distribution.
-
-## Current test entry
-
-`Häxan (1922)` is deliberately marked unverified. Its exact torrent file, audio, restoration, and distribution rights have not been established. Do not stream or publish it from this entry.
-
-## Automated importing
-
-This version does not scrape websites or download torrents. We will add an automatic source picker only after the source's terms, robots.txt, and permission for the planned automated access have been checked. A public torrent link is not permission to scrape, mirror, or redistribute the file.
-
-## Run locally (optional)
-
-If Python 3 is installed:
-
-```bash
-python3 importer.py
-```
-
-## First frontend implementation
-
-The initial installable PWA and WebTorrent player are in **[site/](site/)**. Start with [site/README.md](site/README.md) for the catalogue format, current player features, limitations, and preview/publishing notes.
-
-The catalogue is intentionally empty until a film passes the full rights and exact-file review. The frontend does not treat a torrent listing as distribution permission.
+A SHA-256 checksum identifies the exact file reviewed; it does not prove copyright status. A human must verify that the evidence is genuine, relevant, and covers the exact edition and intended public distribution.
