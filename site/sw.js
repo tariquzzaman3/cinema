@@ -1,4 +1,4 @@
-const CACHE = "opencinema-shell-v8";
+const CACHE = "opencinema-shell-v9";
 let webTorrentCancellable = false;
 
 function webTorrentFetchResponse(event) {
