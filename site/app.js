@@ -201,6 +201,7 @@ import WebTorrent from "https://esm.sh/webtorrent@3.0.21/dist/webtorrent.min.js"
               $("soundFallback").textContent = "▶ Play with sound";
             });
           };
+          video.addEventListener("loadedmetadata", tryPlayback, { once: true });
           video.addEventListener("canplay", tryPlayback, { once: true });
           try {
             mediaFile.streamTo(video);
