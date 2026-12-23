@@ -5,6 +5,12 @@ on:
     paths:
       - "site/**"
       - "tests/player-*.test.mjs"
+      - "tests/test_*.py"
+      - "discover_films.py"
+      - "importer.py"
+      - "input/movies.csv"
+      - ".github/workflows/discover-films.yml"
+      - ".github/workflows/deploy-site.yml"
       - ".github/workflows/frontend-check.yml"
   workflow_dispatch:
 
