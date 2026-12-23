@@ -1,52 +1,61 @@
-# OpenCinema PWA frontend (first implementation)
+# OpenCinema website and player
 
-This is a static, installable PWA shell for the OpenCinema importer repository.
+OpenCinema is an installable Progressive Web App (PWA) hosted on GitHub Pages. The frontend is static: it does not need a paid server, database, or application backend.
 
-## Preview
+**Live website:** https://tariquzzaman3.github.io/opencinema-importer/
 
-Publish the `site/` directory as the website root (for example with GitHub Pages). The app itself needs no application server or database. The browser loads WebTorrent from jsDelivr; WebTorrent peers must support WebRTC.
+## What is included
 
-## Catalogue format
+- Responsive movie-library homepage and catalogue.
+- Install prompt where the browser supports PWA installation.
+- Browser WebTorrent player using WebRTC-compatible peers.
+- Autoplay attempt with sound; if browser policy blocks it, a visible **Play with sound** action is shown. The player does not silently mute itself to bypass autoplay restrictions.
+- Play/pause, seek, playback time, mute, and volume.
+- Playback speed from 0.5× to 2×.
+- Fullscreen and best-effort phone orientation controls.
+- Torrent progress, downloaded bytes, download speed, ETA, and peer count, kept separate from the playback timeline.
+- SRT-to-WebVTT conversion and native WebVTT subtitles.
+- Subtitle files from the torrent or uploaded from the device (SRT/VTT, up to 5 MB).
+- Subtitle text size, colour, background, opacity, and font controls.
+- One grouped settings panel for speed, available video versions, subtitles, and subtitle appearance.
+- Service-worker app-shell caching and a network-first catalogue refresh with an offline fallback.
 
-Edit `data/catalog.json`:
+## Player controls
 
-```json
-{
-  "movies": [
-    {
-      "title": "Example film",
-      "year": 2024,
-      "license": "CC BY 4.0",
-      "poster_url": "",
-      "magnet_uri": "magnet:?xt=urn:btih:...",
-      "announce": []
-    }
-  ]
-}
-```
+- Tap the video or Play/Pause to control playback.
+- Drag the timeline to seek. Seeking depends on available torrent pieces and browser support.
+- Use the sound icon and slider to control audio.
+- Open the settings gear for speed, video version, subtitles, and subtitle appearance.
+- Use the rotate button in fullscreen where the browser allows it. If orientation lock is unavailable, the player attempts a CSS rotation fallback.
+- On a keyboard, Space/K toggles playback, M toggles mute, F toggles fullscreen, and the left/right arrows seek five seconds.
 
-Only add a film after a human has verified the exact media file, video/audio/restoration rights, distribution scope, and source access permissions. Do not add Häxan or Big Buck Bunny from the current review queue: neither entry has passed every importer check. The empty catalogue is intentional.
+Quality selection appears only when the torrent contains multiple files clearly named as different resolutions of the same film. A single video file cannot change quality.
 
-## Current player capabilities
+## Streaming requirements and limitations
 
-- WebTorrent browser client; chooses the first MP4/WebM/M4V/OGV file in the torrent.
-- Attempts autoplay with sound and shows a **Play with sound** fallback if the browser blocks it.
-- Playback seek, play/pause, volume, speed, fullscreen, and best-effort landscape orientation lock.
-- Separate torrent progress, downloaded bytes, download speed, ETA, and peer count.
-- Lists torrent subtitles in SRT and WebVTT formats; SRT is converted to WebVTT for browser playback.
-- Uploads a subtitle file from the device (SRT or VTT, up to 5 MB).
-- Customizes subtitle size, colour, background, opacity, and font.
-- Groups playback speed, available video versions, subtitles, and subtitle appearance under one settings gear.
-- The service worker refreshes the catalogue from the network first and keeps the latest successful copy as an offline fallback.
+- Browser WebTorrent requires WebRTC-capable peers. Ordinary TCP/UDP BitTorrent peers alone are not sufficient.
+- A torrent may have no compatible peers, may not contain a supported video format, or may not have enough pieces available for smooth playback.
+- Supported video file extensions are MP4, WebM, M4V, and OGV. Actual codec support still depends on the browser/device.
+- Autoplay with sound, fullscreen, and screen-orientation locking are controlled by browser/device policy. OpenCinema cannot override those restrictions.
+- The service worker caches the app shell and catalogue fallback, not movie files or torrent data.
+- WebTorrent is loaded from the pinned `webtorrent@3.0.21` package through esm.sh, so an internet connection is needed to load the library.
 
-## Known limitations
+## Catalogue and rights
 
-- WebTorrent requires WebRTC-capable peers. Ordinary BitTorrent peers are not enough.
-- Browser autoplay with sound, fullscreen, and orientation lock are controlled by browser/device policy.
-- A single file cannot switch quality. Multiple authorized encodes and a variant selector are needed.
-- Embedded subtitle discovery and robust media compatibility checks remain future tasks.
-- The service worker caches the app shell, not movies or torrent data.
+The public catalogue is generated by the repository's rights-review importer. Do not manually add a movie to `data/catalog.json`; the publish workflow replaces it with `output/approved.json`.
 
-## Safety and rights
+A film must not be published until a human has checked the exact media file, video/audio/restoration rights, distribution territories, and permission to access the source. A title's age or the existence of a torrent is not sufficient evidence.
 
-The frontend does not scrape, download, mirror, or approve movies. Only publish catalogue entries after the existing rights-review workflow has cleared the exact file and intended distribution.
+The catalogue is currently empty on purpose. Häxan and Big Buck Bunny remain unverified in the review queue.
+
+## Final player test
+
+A temporary Sintel test route is available at:
+
+https://tariquzzaman3.github.io/opencinema-importer/?test=sintel
+
+This route is for the final live player check only. Sintel is injected as a temporary test item and is not included in the public movie catalogue. Remove the temporary test route after the final live test is accepted.
+
+## Deployment
+
+GitHub Actions validates the player and runs the regression tests before publishing the `site/` directory to GitHub Pages. Relevant changes pushed to `main` trigger deployment automatically. Manual deployment is also available from **Actions → Publish OpenCinema website**.
