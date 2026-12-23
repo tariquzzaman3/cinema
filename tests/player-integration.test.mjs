@@ -230,3 +230,39 @@ test("an old play rejection cannot display fallback over a newer video", async (
   assert.equal(ids.soundFallback.hidden, true);
   assert.equal(ids.video.paused, false);
 });
+
+
+test("one settings gear opens and closes the grouped player settings", async () => {
+  const { ids, watch } = createHarness();
+  await watch();
+  assert.equal(ids.settingsPanel.hidden, true);
+  ids.settingsButton.click();
+  assert.equal(ids.settingsPanel.hidden, false);
+  assert.equal(ids.settingsButton.getAttribute("aria-expanded"), "true");
+  ids.settingsButton.click();
+  assert.equal(ids.settingsPanel.hidden, true);
+  assert.equal(ids.settingsButton.getAttribute("aria-expanded"), "false");
+});
+
+test("ambient mode toggles the frame glow without changing playback state", async () => {
+  const { ids, watch } = createHarness();
+  await watch();
+  const wasPaused = ids.video.paused;
+  ids.ambientToggle.click();
+  assert.equal(ids.videoSurface.classList.contains("ambient-mode"), true);
+  assert.equal(ids.ambientToggle.getAttribute("aria-pressed"), "true");
+  assert.equal(ids.video.paused, wasPaused);
+  ids.ambientToggle.click();
+  assert.equal(ids.videoSurface.classList.contains("ambient-mode"), false);
+  assert.equal(ids.ambientToggle.getAttribute("aria-pressed"), "false");
+});
+
+test("subtitle appearance controls update their live opacity readout", async () => {
+  const { ids, watch } = createHarness();
+  await watch();
+  ids.subtitleOpacity.value = "65";
+  ids.subtitleOpacity.dispatchEvent(event("input"));
+  assert.equal(ids.subtitleOpacityValue.textContent, "65%");
+  ids.resetSubtitleStyle.click();
+  assert.equal(ids.subtitleOpacityValue.textContent, "80%");
+});
