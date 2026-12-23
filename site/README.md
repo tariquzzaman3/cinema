@@ -33,15 +33,18 @@ Only add a film after a human has verified the exact media file, video/audio/res
 - Attempts autoplay with sound and shows a **Play with sound** fallback if the browser blocks it.
 - Playback seek, play/pause, volume, speed, fullscreen, and best-effort landscape orientation lock.
 - Separate torrent progress, downloaded bytes, download speed, ETA, and peer count.
-- Lists subtitle files in the torrent. WebVTT can be attached; SRT conversion is not implemented yet.
-- Quality selection is disabled until the catalogue has separate authorized encodes.
+- Lists torrent subtitles in SRT and WebVTT formats; SRT is converted to WebVTT for browser playback.
+- Uploads a subtitle file from the device (SRT or VTT, up to 5 MB).
+- Customizes subtitle size, colour, background, opacity, and font.
+- Groups playback speed, available video versions, subtitles, and subtitle appearance under one settings gear.
+- The service worker refreshes the catalogue from the network first and keeps the latest successful copy as an offline fallback.
 
-## Known limitations in this first pass
+## Known limitations
 
 - WebTorrent requires WebRTC-capable peers. Ordinary BitTorrent peers are not enough.
 - Browser autoplay with sound, fullscreen, and orientation lock are controlled by browser/device policy.
 - A single file cannot switch quality. Multiple authorized encodes and a variant selector are needed.
-- SRT conversion, embedded subtitle discovery, persistent catalogue publishing from the importer, and robust media compatibility checks remain future tasks.
+- Embedded subtitle discovery and robust media compatibility checks remain future tasks.
 - The service worker caches the app shell, not movies or torrent data.
 
 ## Safety and rights
