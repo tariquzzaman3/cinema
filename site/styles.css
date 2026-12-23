@@ -94,10 +94,7 @@ video::cue{color:#fff;background:rgba(0,0,0,.78);font-family:system-ui,sans-seri
   .player-menu-panel{bottom:calc(100% + 8px);min-width:178px;max-width:min(250px,86vw)}
 }
 
-/* Unified YouTube-style settings gear, subtitle appearance and ambient glow. */
-.video-surface{isolation:isolate}
-.video-surface.ambient-mode::before{content:"";position:absolute;z-index:0;inset:-18%;pointer-events:none;background:radial-gradient(ellipse at 12% 52%,var(--ambient-left,#5b6b8a) 0,transparent 43%),radial-gradient(ellipse at 88% 48%,var(--ambient-right,#806b5b) 0,transparent 43%),radial-gradient(ellipse at 50% 0,var(--ambient-top,#536b80) 0,transparent 48%);filter:blur(42px) saturate(1.35);opacity:.78;transform:scale(1.05)}
-.video-surface.ambient-mode video{position:absolute;inset:3%;width:94%;height:94%;z-index:1}
+/* Unified YouTube-style settings gear and subtitle appearance. */
 video::cue{color:var(--caption-color,#fff);background:var(--caption-background,rgba(0,0,0,.8));font-size:var(--caption-size,100%);font-family:var(--caption-font,system-ui,sans-serif)}
 .settings-menu{position:relative;display:inline-flex;align-items:center}
 .settings-button{font-size:21px!important;border-radius:50%;background:#111722d9}
@@ -112,8 +109,26 @@ video::cue{color:var(--caption-color,#fff);background:var(--caption-background,r
 .settings-field select{max-width:56%;min-width:120px;background:#202734;color:#fff;border:1px solid #465064;border-radius:5px;padding:7px;font-size:11px}
 .settings-field input[type=range]{width:48%;accent-color:var(--accent)}
 .settings-reset{width:100%;border:1px solid #68734f;background:#b7f36b12;color:var(--accent);border-radius:5px;padding:8px;font-size:11px;cursor:pointer}
-.settings-ambient{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.settings-ambient p{font-size:10px;line-height:1.4;color:#8e99aa;margin:4px 0 0}
-.settings-toggle{min-width:58px;border:1px solid #5c6675;border-radius:18px;background:#202734;color:#fff;padding:7px 12px;font-size:11px;cursor:pointer}
-.settings-toggle[aria-pressed=true]{background:#b7f36b;color:#10150b;border-color:#b7f36b;font-weight:700}
 @media(max-width:700px){.settings-panel{bottom:calc(100% + 9px);right:0;width:min(330px,90vw);max-height:72vh}.control-group-right{width:auto!important;flex:1 0 auto!important;justify-content:flex-end!important}.settings-button{min-width:38px!important;min-height:38px!important}.settings-field select{min-width:110px}}
+
+/* Portrait phone settings sheet: centred horizontally and pinned to the
+   visible viewport bottom; fullscreen retains the floating player menu. */
+@media(max-width:700px) and (orientation:portrait){
+  .video-stage:not(:fullscreen):not(:-webkit-full-screen) .settings-panel{
+    position:fixed;
+    left:50%;
+    right:auto;
+    bottom:max(12px,env(safe-area-inset-bottom));
+    transform:translateX(-50%);
+    width:min(420px,calc(100vw - 24px));
+    max-width:calc(100vw - 24px);
+    max-height:min(72dvh,calc(100dvh - 24px));
+    padding:12px;
+    border-radius:14px;
+    z-index:30;
+    overscroll-behavior:contain;
+  }
+  .video-stage:not(:fullscreen):not(:-webkit-full-screen) .settings-panel .settings-section{
+    padding:10px 8px 12px;
+  }
+}
