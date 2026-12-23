@@ -8,7 +8,6 @@ source access, and exact file before adding it to movies.csv.
 """
 import argparse
 import json
-import os
 import re
 import sys
 import time
@@ -120,7 +119,7 @@ def discover(as_of, state, queue, fetcher=fetch_json, sleeper=time.sleep):
             if not files:
                 continue
             year_value = metadata.get("year") or doc.get("year") or ""
-            match = re.search(r"(18|19|20)\\d{2}", str(year_value))
+            match = re.search(r"(18|19|20)\d{2}", str(year_value))
             if not match:
                 continue
             year = int(match.group(0))
@@ -171,7 +170,7 @@ def main():
     found = discover(today, state, queue)
     args.state.parent.mkdir(parents=True, exist_ok=True)
     args.queue.parent.mkdir(parents=True, exist_ok=True)
-    args.state.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\\n", "utf-8")
+    args.state.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", "utf-8")
     args.queue.write_text(json.dumps(queue, ensure_ascii=False, indent=2) + "\\n", "utf-8")
     print(f"Discovery complete: {len(found)} new candidates (maximum {MAX_PER_DAY}); none were approved or published.")
 
