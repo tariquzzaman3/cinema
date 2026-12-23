@@ -51,7 +51,7 @@ def bangladesh_publication_cutoff(as_of):
 
 def is_candidate_license(value):
     text = str(value or "").strip().lower().rstrip("/")
-    return any(text.startswith(prefix) for prefix in ALLOWED_LICENSES)
+    return any(prefix in text for prefix in ALLOWED_LICENSES)
 
 
 def video_files(files):
