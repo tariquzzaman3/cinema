@@ -111,24 +111,23 @@ video::cue{color:var(--caption-color,#fff);background:var(--caption-background,r
 .settings-reset{width:100%;border:1px solid #68734f;background:#b7f36b12;color:var(--accent);border-radius:5px;padding:8px;font-size:11px;cursor:pointer}
 @media(max-width:700px){.settings-panel{bottom:calc(100% + 9px);right:0;width:min(330px,90vw);max-height:72vh}.control-group-right{width:auto!important;flex:1 0 auto!important;justify-content:flex-end!important}.settings-button{min-width:38px!important;min-height:38px!important}.settings-field select{min-width:110px}}
 
-/* Portrait phone settings sheet: centred horizontally and pinned to the
-   visible viewport bottom; fullscreen retains the floating player menu. */
-@media(max-width:700px) and (orientation:portrait){
-  .video-stage:not(:fullscreen):not(:-webkit-full-screen) .settings-panel{
-    position:fixed;
-    left:50%;
-    right:auto;
-    bottom:max(12px,env(safe-area-inset-bottom));
-    transform:translateX(-50%);
-    width:min(420px,calc(100vw - 24px));
-    max-width:calc(100vw - 24px);
-    max-height:min(72dvh,calc(100dvh - 24px));
-    padding:12px;
-    border-radius:14px;
-    z-index:30;
-    overscroll-behavior:contain;
-  }
-  .video-stage:not(:fullscreen):not(:-webkit-full-screen) .settings-panel .settings-section{
-    padding:10px 8px 12px;
-  }
+/* Portrait phone settings are portalled to <body> by app.js so the
+   player shell's overflow clipping cannot cut off the menu. */
+.settings-panel-portrait{
+  position:fixed!important;
+  left:50%!important;
+  right:auto!important;
+  top:auto!important;
+  bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;
+  transform:translateX(-50%)!important;
+  width:min(440px,calc(100vw - 24px))!important;
+  max-width:calc(100vw - 24px)!important;
+  max-height:min(78dvh,calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  padding:12px!important;
+  border-radius:14px!important;
+  z-index:99999!important;
+  box-shadow:0 18px 50px #000e;
 }
+.settings-panel-portrait .settings-section{padding:10px 8px 12px}
