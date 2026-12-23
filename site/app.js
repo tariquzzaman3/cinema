@@ -464,7 +464,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     if (kind === "subtitle") button.textContent = selected === "Subtitles off" ? "CC Off" : "CC " + selected;
     else if (kind === "speed") button.textContent = selected + " Speed";
     else button.textContent = /original quality/i.test(selected) ? "Quality" : "Quality · " + selected;
-    button.disabled = false;
+    button.disabled = kind === "quality" && select.disabled;
     button.setAttribute("aria-expanded", String(!panel.hidden));
   }
   function setupPlayerMenus() {
