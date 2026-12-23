@@ -12,7 +12,13 @@ Use this checklist for every edition before it can enter `output/approved.json`.
 
 If the file cannot be lawfully accessed and inspected, leave its filename and checksum blank and keep it in review.
 
-## 2. Clear the picture / original film rights
+## 2. Apply the correct term of protection
+
+Do not use the director's date of death as the automatic expiry test for the film itself. Bangladesh's Copyright Act 2023, section 23, gives films a term measured from the year of publication: 60 years from the beginning of the calendar year following publication. Under that calculation, during 2026 a film first published in 1965 or earlier may have completed the Bangladesh film term. See the [official section 23 text](https://bdlaws.minlaw.gov.bd/act-print-1452/section-print-52649.html).
+
+This date calculation is only a preliminary Bangladesh screen. It does not prove worldwide public-domain status, and it does not clear separately protected music, performances, restoration, subtitles, posters, or the particular copy. For a globally accessible service, verify the applicable rules and rights for the intended territories or obtain a licence that covers worldwide distribution.
+
+## 3. Clear the picture / original film rights
 
 Find evidence for the underlying film itself. Prefer primary evidence such as:
 - an official copyright-office record or applicable legal record;
@@ -21,7 +27,7 @@ Find evidence for the underlying film itself. Prefer primary evidence such as:
 
 Record the relevant country, publication date, creator/producer information, and exact edition. A release year alone is not enough. Copyright rules differ between countries. Do not assume that a film public-domain in one country is public-domain worldwide.
 
-## 3. Clear every audio track separately
+## 4. Clear every audio track separately
 
 Inspect the actual file and identify what it contains:
 - original music or a later musical score;
@@ -31,13 +37,13 @@ Inspect the actual file and identify what it contains:
 
 For every included audio component, obtain rights evidence covering public streaming / making available to the public. A silent film can still have a newly added, protected soundtrack. Use `no_audio` only when the inspected file genuinely has no audio track, and record evidence of that inspection.
 
-## 4. Check restoration and other additions
+## 5. Check restoration and other additions
 
 Identify whether the copy uses a modern scan, restoration, tinting/colourisation, replacement intertitles, subtitles, translation, or other additions. Clear any protected additions or use an edition for which the rights are documented. Use `not_applicable` only when the edition is genuinely an unmodified/original presentation and you have evidence for that conclusion.
 
 Posters, cover art, stills, subtitles, and promotional text can have separate rights. Do not assume that approval of the video also approves those assets.
 
-## 5. Record where distribution is allowed
+## 6. Record where distribution is allowed
 
 Set `distribution_scope` explicitly, for example `Bangladesh only` or `Worldwide`, and link evidence that supports that scope. If OpenCinema is publicly reachable worldwide, do not label a title worldwide-cleared unless the rights review actually covers the intended territories. If that cannot be established, keep it out of the public catalogue.
 
@@ -47,7 +53,7 @@ Examples of why local checks matter:
 
 These sources are starting points, not a legal clearance for a particular file.
 
-## 6. Check source access separately from copyright
+## 7. Check source access separately from copyright
 
 Copyright permission and permission to automate a website are different questions.
 
@@ -59,7 +65,7 @@ Copyright permission and permission to automate a website are different question
 
 Check the site's terms and robots.txt, and ask the site owner when unclear. A public page or torrent link is not permission to scrape, mirror, rehost, or redistribute the file.
 
-## 7. Approval rule
+## 8. Approval rule
 
 The importer only places a row in `approved.json` when all of these are present:
 - approved video rights status and evidence;
@@ -68,7 +74,10 @@ The importer only places a row in `approved.json` when all of these are present:
 - distribution scope and evidence;
 - exact media filename and valid SHA-256;
 - source page and torrent/magnet reference;
-- source-access status and supporting evidence.
+- source-access status and supporting evidence;
+- a scheduled `release_date` in YYYY-MM-DD format. The importer enforces a maximum of two approved films per date.
+
+The daily discovery job can add up to two Internet Archive leads to `input/discovery-candidates.json`. Its date and uploader-declared licence filters are not legal clearance. The candidate queue is not used by the public catalogue. Only manually reviewed rows in `input/movies.csv` can pass the importer.
 
 The importer checks that fields exist and have valid formats. A human must still verify that the evidence is authentic, relevant, and covers the exact file and intended distribution. Never treat a successful GitHub Actions run as legal approval.
 

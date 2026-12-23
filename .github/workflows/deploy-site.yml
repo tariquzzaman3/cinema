@@ -11,6 +11,9 @@ on:
       - "tests/player-*.test.mjs"
       - ".github/workflows/deploy-site.yml"
   workflow_dispatch:
+  schedule:
+    # 08:15 Bangladesh time (UTC+6), to publish scheduled rights-cleared films.
+    - cron: "15 2 * * *"
 
 permissions:
   contents: read
@@ -42,9 +45,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Build rights-cleared catalogue
+        env:
+          TZ: Asia/Dhaka
         run: |
           python importer.py
-          cp output/approved.json site/data/catalog.json
+          cp output/catalog.json site/data/catalog.json
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload website

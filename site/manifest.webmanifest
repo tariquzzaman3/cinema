@@ -1,7 +1,7 @@
 {
   "name": "OpenCinema",
   "short_name": "OpenCinema",
-  "description": "A rights-aware, browser-based movie library.",
+  "description": "Watch rights-cleared public-domain and openly licensed classic films in your browser.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

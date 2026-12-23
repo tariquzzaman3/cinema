@@ -5,7 +5,14 @@ on:
     paths:
       - "site/**"
       - "tests/player-*.test.mjs"
+      - "tests/test_*.py"
+      - "discover_films.py"
+      - "importer.py"
+      - "input/movies.csv"
+      - ".github/workflows/discover-films.yml"
+      - ".github/workflows/deploy-site.yml"
       - ".github/workflows/frontend-check.yml"
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -21,6 +28,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run Python discovery and importer tests
+        env:
+          TZ: Asia/Dhaka
+        run: python -m unittest discover -s tests -p 'test_*.py'
       - name: Check JavaScript syntax
         run: |
           node --check site/app.js
