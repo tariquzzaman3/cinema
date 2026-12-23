@@ -36,36 +36,41 @@
     <section class="player-section" id="playerSection" hidden>
       <div class="player-heading"><div><p class="eyebrow">NOW PLAYING</p><h2 id="playerTitle">OpenCinema player</h2></div><button id="closePlayer" class="quiet-button">Close player</button></div>
       <div class="player-shell">
-        <div class="video-stage" id="videoStage">
+        <div class="video-stage" id="videoStage" tabindex="0" aria-label="Video player">
+          <div class="player-frame">
+          <div class="video-surface">
           <video id="video" playsinline preload="auto"></video>
-          <div id="playerMessage" class="player-message"><div class="spinner"></div><strong>Preparing your movie…</strong><span id="playerMessageDetail">Connecting to WebTorrent peers</span></div>
+          <div id="playerMessage" class="player-message"><div class="spinner"></div><strong>Preparing your movie…</strong><span id="playerMessageDetail">Connecting to WebTorrent peers</span><span id="streamProgress" class="stream-progress"></span></div>
           <button id="soundFallback" class="sound-fallback" hidden>▶ Play with sound</button>
-          <div id="errorMessage" class="error-message" hidden></div>
-          <div class="controls">
-            <input id="seekBar" class="seek-bar" type="range" min="0" max="1000" value="0" aria-label="Playback position">
+          <div id="errorMessage" class="error-message" role="alert" hidden></div>
+          <div id="playerNotice" class="player-notice" role="status" hidden></div>
+          </div>
+          <div class="controls" id="playerControls">
+            <input id="seekBar" class="seek-bar" type="range" min="0" max="1000" value="0" aria-label="Playback position" disabled>
             <div class="control-row">
               <div class="control-group">
-                <button id="playPause" class="control-button" aria-label="Play">▶</button>
+                <button id="playPause" class="control-button" aria-label="Play" title="Play" disabled>▶</button>
                 <span id="playTime" class="time-readout">0:00 / 0:00</span>
                 <button id="muteButton" class="control-button" aria-label="Mute">🔊</button>
                 <input id="volume" class="volume-slider" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume">
               </div>
               <div class="control-group">
-                <select id="subtitleSelect" class="player-select" aria-label="Subtitles"><option value="">Subtitles off</option></select>
-                <select id="speedSelect" class="player-select" aria-label="Playback speed">
+                <select id="subtitleSelect" class="player-select" aria-label="Subtitles" title="Subtitles" disabled><option value="">Subtitles off</option></select>
+                <select id="speedSelect" class="player-select" aria-label="Playback speed" title="Playback speed">
                   <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="1.75">1.75×</option><option value="2">2×</option>
                 </select>
-                <select id="qualitySelect" class="player-select" aria-label="Playback quality"><option value="auto">Auto quality</option></select>
-                <button id="rotateButton" class="control-button" aria-label="Rotate screen" title="Rotate screen">↻</button>
-                <button id="fullscreenButton" class="control-button" aria-label="Fullscreen">⛶</button>
+                <select id="qualitySelect" class="player-select" aria-label="Playback quality" disabled><option value="0">Original quality</option></select>
+                <button id="rotateButton" class="control-button" aria-label="Rotate screen" aria-pressed="false" title="Rotate screen">↻</button>
+                <button id="fullscreenButton" class="control-button" aria-label="Enter fullscreen" title="Fullscreen">⛶</button>
               </div>
             </div>
+          </div>
           </div>
         </div>
         <div class="torrent-panel">
           <div class="torrent-title"><span class="live-dot"></span><strong>Torrent download</strong><span id="torrentStatus" class="muted">Waiting</span></div>
           <div class="download-line"><span id="downloadPercent">0%</span><span id="downloadSize">0 B / —</span></div>
-          <div class="download-track"><div id="downloadFill" class="download-fill"></div></div>
+          <div class="download-track" id="downloadTrack" role="progressbar" aria-label="Torrent download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="downloadFill" class="download-fill"></div></div>
           <div class="torrent-stats">
             <div><span>Download speed</span><strong id="downloadSpeed">0 B/s</strong></div>
             <div><span>Estimated time</span><strong id="downloadEta">Calculating…</strong></div>
