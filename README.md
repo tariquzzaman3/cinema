@@ -7,11 +7,9 @@ OpenCinema is a free, installable web app for watching films that are cleared fo
 ## Current release status
 
 - The PWA shell and player are implemented.
-- The player is tested with automated browser-behaviour mocks and a temporary Sintel torrent test route.
+- The player passed the final live Sintel playback test and automated browser-behaviour regression tests. The temporary test route has been removed.
 - The public catalogue is intentionally empty. A film is added only after a human has verified the exact media file, all video/audio/restoration rights, distribution territory, and source-access permission.
 - Häxan and Big Buck Bunny remain in the review queue. Do not publish them from the current records.
-
-The Sintel test route is temporary and is not part of the public catalogue. It is only for checking the live streaming player.
 
 ## Free hosting and deployment
 
