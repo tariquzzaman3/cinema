@@ -26,6 +26,7 @@ class Element extends EventTarget {
     this.classList = { add: v => classes.add(v), remove: v => classes.delete(v), contains: v => classes.has(v) };
     if (tag === "track") this.track = { mode: "disabled" };
   }
+  get parentElement() { return this.parent || null; }
   append(...children) { this.children.push(...children); for (const child of children) child.parent = this; }
   prepend(child) { this.children.unshift(child); }
   replaceChildren(...children) { this.children = []; this.append(...children); if (this.tagName === "select") this.value = children[0]?.value || ""; }
@@ -74,6 +75,9 @@ function createHarness({ variants = false, subtitlePromise, delayedService } = {
     ids[match[2]].hidden = /\bhidden\b/.test(match[0]);
     ids[match[2]].disabled = /\bdisabled\b/.test(match[0]);
   }
+  ids.settingsMenu.append(ids.settingsButton, ids.settingsPanel);
+  document.body = new Element("body");
+  document.body.append(ids.settingsMenu);
   ids.speedSelect.value = "1"; ids.volume.value = "1";
   ids.seekBar.value = "0";
   document.getElementById = id => ids[id] || null;
@@ -239,9 +243,13 @@ test("one settings gear opens and closes the grouped player settings", async () 
   ids.settingsButton.click();
   assert.equal(ids.settingsPanel.hidden, false);
   assert.equal(ids.settingsButton.getAttribute("aria-expanded"), "true");
+  assert.equal(ids.settingsPanel.parentElement, document.body, "portrait panel must escape the clipped player shell");
+  assert.ok(ids.settingsPanel.classList.contains("settings-panel-portrait"));
   ids.settingsButton.click();
   assert.equal(ids.settingsPanel.hidden, true);
   assert.equal(ids.settingsButton.getAttribute("aria-expanded"), "false");
+  assert.equal(ids.settingsPanel.parentElement, ids.settingsMenu, "closing restores the panel beside its gear");
+  assert.ok(!ids.settingsPanel.classList.contains("settings-panel-portrait"));
 });
 
 test("ambient option is removed and portrait settings are a centred bottom sheet", () => {
@@ -249,9 +257,14 @@ test("ambient option is removed and portrait settings are a centred bottom sheet
   assert.doesNotMatch(html, /ambient/i);
   assert.doesNotMatch(js, /ambient/i);
   assert.doesNotMatch(css, /ambient-mode|settings-ambient|ambientToggle/i);
-  assert.match(css, /@media\(max-width:700px\) and \(orientation:portrait\)/);
-  assert.match(css, /position:fixed;[\s\S]*left:50%;[\s\S]*bottom:max\(12px,env\(safe-area-inset-bottom\)\)/);
-  assert.match(css, /max-height:min\(72dvh,calc\(100dvh - 24px\)\)/);
+  assert.match(js, /document\.body\.append\(panel\)/);
+  assert.match(js, /settings-panel-portrait/);
+  assert.match(css, /\.settings-panel-portrait\{[\s\S]*position:fixed!important;[\s\S]*left:50%!important;[\s\S]*bottom:/);
+  assert.match(css, /max-height:min\(78dvh,calc\(100dvh/);
+  const worker = readFileSync(new URL("../site/sw.js", import.meta.url), "utf8");
+  assert.match(worker, /opencinema-shell-v11/);
+  assert.match(js, /updateViaCache: "none"/);
+  assert.match(js, /registration\.update\(\)/);
 });
 
 test("subtitle appearance controls update their live opacity readout", async () => {
