@@ -1,4 +1,4 @@
-const CACHE = "opencinema-shell-v5";
+const CACHE = "opencinema-shell-v6";
 let webTorrentCancellable = false;
 
 function webTorrentFetchResponse(event) {
@@ -72,7 +72,7 @@ async function serveWebTorrentRequest({ request }) {
   }), data);
 }
 
-\nconst SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./data/catalog.json", "./webtorrent/sw.min.js"];
+const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./manifest.webmanifest", "./icon.svg", "./data/catalog.json"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
   self.skipWaiting();
