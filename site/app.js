@@ -121,15 +121,17 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
       try { video.webkitExitFullscreen?.(); } catch (_) {}
     }
     resetRotation();
+    stopAmbientSampling();
+    $("videoSurface").classList.remove("ambient-mode");
     subtitleFiles = [];
     $("subtitleSelect").replaceChildren(new Option("Subtitles off", ""));
     $("subtitleSelect").disabled = true;
     $("qualitySelect").replaceChildren(new Option("Original quality", "0"));
     $("qualitySelect").disabled = true;
     $("qualitySelect").onchange = null;
-    renderPlayerMenu("subtitleSelect", "subtitleMenuButton", "subtitleMenuPanel", "subtitleMenuOptions", "subtitle");
-    renderPlayerMenu("speedSelect", "speedMenuButton", "speedMenuPanel", "speedMenuOptions", "speed"); 
-    renderPlayerMenu("qualitySelect", "qualityMenuButton", "qualityMenuPanel", "qualityMenuOptions", "quality");
+    renderSelectOptions("subtitleSelect", "subtitleMenuOptions");
+    renderSelectOptions("speedSelect", "speedMenuOptions"); 
+    renderSelectOptions("qualitySelect", "qualityMenuOptions");
     $("playerSection").hidden = true;
     $("soundFallback").hidden = true;
     $("errorMessage").hidden = true;
@@ -281,7 +283,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
         )));
         quality.disabled = items.length < 2;
         quality.title = items.length < 2 ? "One video encode is available." : variants ? "Choose an available video quality." : "Choose a video file.";
-        renderPlayerMenu("qualitySelect", "qualityMenuButton", "qualityMenuPanel", "qualityMenuOptions", "quality");
+        renderSelectOptions("qualitySelect", "qualityMenuOptions");
         buildSubtitleOptions(readyTorrent.files);
         attachMediaFile(items[0].file, session);
         quality.onchange = () => {
@@ -325,7 +327,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
       video.playbackRate = Number($("speedSelect").value);
       if ($("qualitySelect").disabled && video.videoHeight) {
         $("qualitySelect").options[0].textContent = video.videoHeight + "p · Original";
-        renderPlayerMenu("qualitySelect", "qualityMenuButton", "qualityMenuPanel", "qualityMenuOptions", "quality");
+        renderSelectOptions("qualitySelect", "qualityMenuOptions");
       }
       formatTime();
       if (selectedSubtitle && $("subtitleSelect").value === selectedSubtitle) loadSubtitle(selectedSubtitle);
@@ -437,59 +439,89 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
   }
 
   function closePlayerMenus() {
-    document.querySelectorAll(".player-menu-panel").forEach(panel => { panel.hidden = true; });
-    document.querySelectorAll(".player-menu-button").forEach(button => button.setAttribute("aria-expanded", "false"));
+    $("settingsPanel").hidden = true;
+    $("settingsButton").setAttribute("aria-expanded", "false");
   }
-  function renderPlayerMenu(selectId, buttonId, panelId, optionsId, kind) {
-    const select = $(selectId), button = $(buttonId), panel = $(panelId), list = $(optionsId);
-    if (!select || !button || !panel || !list) return;
+  function renderSelectOptions(selectId, optionsId) {
+    const select = $(selectId), list = $(optionsId);
+    if (!select || !list) return;
     list.replaceChildren();
     Array.from(select.options).forEach(option => {
       const choice = document.createElement("button");
-      choice.type = "button";
-      choice.className = "player-menu-option";
-      choice.textContent = option.textContent;
-      choice.disabled = option.disabled;
+      choice.type = "button"; choice.className = "player-menu-option";
+      choice.textContent = option.textContent; choice.disabled = option.disabled;
       choice.setAttribute("aria-pressed", String(option.value === select.value));
       choice.addEventListener("click", () => {
         if (option.disabled) return;
         select.value = option.value;
         select.dispatchEvent(new Event("change", { bubbles: true }));
-        closePlayerMenus();
-        renderPlayerMenu(selectId, buttonId, panelId, optionsId, kind);
+        renderSelectOptions(selectId, optionsId);
       });
       list.append(choice);
     });
-    const selected = Array.from(select.options).find(option => option.value === select.value)?.textContent || "";
-    if (kind === "subtitle") button.textContent = selected === "Subtitles off" ? "CC Off" : "CC " + selected;
-    else if (kind === "speed") button.textContent = selected + " Speed";
-    else button.textContent = /original quality/i.test(selected) ? "Quality" : "Quality · " + selected;
-    button.disabled = kind === "quality" && select.disabled;
-    button.setAttribute("aria-expanded", String(!panel.hidden));
   }
   function setupPlayerMenus() {
-    const menus = [
-      ["subtitleSelect", "subtitleMenuButton", "subtitleMenuPanel", "subtitleMenuOptions", "subtitle"],
-      ["speedSelect", "speedMenuButton", "speedMenuPanel", "speedMenuOptions", "speed"],
-      ["qualitySelect", "qualityMenuButton", "qualityMenuPanel", "qualityMenuOptions", "quality"]
-    ];
-    menus.forEach(([selectId, buttonId, panelId, optionsId, kind]) => {
-      $(buttonId).addEventListener("click", () => {
-        const panel = $(panelId);
-        const willOpen = panel.hidden;
-        closePlayerMenus();
-        panel.hidden = !willOpen;
-        $(buttonId).setAttribute("aria-expanded", String(willOpen));
-        if (willOpen) renderPlayerMenu(selectId, buttonId, panelId, optionsId, kind);
-      });
-      renderPlayerMenu(selectId, buttonId, panelId, optionsId, kind);
+    $("settingsButton").addEventListener("click", () => {
+      const open = $("settingsPanel").hidden;
+      closePlayerMenus(); $("settingsPanel").hidden = !open;
+      $("settingsButton").setAttribute("aria-expanded", String(open));
+      if (open) {
+        renderSelectOptions("speedSelect", "speedMenuOptions");
+        renderSelectOptions("qualitySelect", "qualityMenuOptions");
+        renderSelectOptions("subtitleSelect", "subtitleMenuOptions");
+      }
     });
     document.addEventListener("pointerdown", event => {
-      if (!event.target.closest(".player-menu")) closePlayerMenus();
+      if (!event.target.closest?.("#settingsMenu")) closePlayerMenus();
     });
-    document.addEventListener("keydown", event => {
-      if (event.key === "Escape") closePlayerMenus();
-    });
+    document.addEventListener("keydown", event => { if (event.key === "Escape") closePlayerMenus(); });
+    renderSelectOptions("speedSelect", "speedMenuOptions");
+    renderSelectOptions("qualitySelect", "qualityMenuOptions");
+    renderSelectOptions("subtitleSelect", "subtitleMenuOptions");
+  }
+
+  const defaultSubtitleStyle = { size:"100", color:"#ffffff", background:"black", opacity:"80", font:"system-ui" };
+  function applySubtitleStyle() {
+    const size=$("subtitleSize").value||defaultSubtitleStyle.size;
+    const color=$("subtitleColor").value||defaultSubtitleStyle.color;
+    const background=$("subtitleBackground").value||defaultSubtitleStyle.background;
+    const opacity=Number($("subtitleOpacity").value??defaultSubtitleStyle.opacity)/100;
+    const font=$("subtitleFont").value||defaultSubtitleStyle.font;
+    const rgb=background==="dark"?[32,36,44]:[0,0,0];
+    video.style.setProperty("--caption-color",color);
+    video.style.setProperty("--caption-size",size+"%");
+    video.style.setProperty("--caption-font",font);
+    video.style.setProperty("--caption-background",background==="transparent"?"transparent":`rgba(${rgb.join(",")},${opacity})`);
+    $("subtitleOpacityValue").textContent=$("subtitleOpacity").value+"%";
+  }
+  function resetSubtitleCustomization() {
+    $("subtitleSize").value=defaultSubtitleStyle.size; $("subtitleColor").value=defaultSubtitleStyle.color;
+    $("subtitleBackground").value=defaultSubtitleStyle.background; $("subtitleOpacity").value=defaultSubtitleStyle.opacity;
+    $("subtitleFont").value=defaultSubtitleStyle.font; applySubtitleStyle();
+  }
+  let ambientTimer=null, ambientCanvas=null, ambientContext=null, ambientEnabled=false;
+  function sampleAmbientColors() {
+    if(!ambientEnabled||video.paused||video.readyState<2)return;
+    try {
+      if(!ambientCanvas){ambientCanvas=document.createElement("canvas");ambientCanvas.width=16;ambientCanvas.height=9;ambientContext=ambientCanvas.getContext("2d",{willReadFrequently:true});}
+      if(!ambientContext)return;
+      ambientContext.drawImage(video,0,0,16,9);
+      const px=ambientContext.getImageData(0,0,16,9).data;
+      const rgb=(x,y)=>{const i=(y*16+x)*4;return `rgb(${px[i]},${px[i+1]},${px[i+2]})`;};
+      $("videoSurface").style.setProperty("--ambient-left",rgb(2,4));
+      $("videoSurface").style.setProperty("--ambient-right",rgb(13,4));
+      $("videoSurface").style.setProperty("--ambient-top",rgb(8,1));
+    } catch(error) {
+      stopAmbientSampling(); console.warn("Ambient mode sampling unavailable:",error);
+      showNotice("Ambient mode is unavailable for this video.");
+    }
+  }
+  function stopAmbientSampling(){if(ambientTimer!==null)clearInterval(ambientTimer);ambientTimer=null;}
+  function startAmbientSampling(){stopAmbientSampling();if(ambientEnabled&&!video.paused){sampleAmbientColors();ambientTimer=setInterval(sampleAmbientColors,700);}}
+  function setAmbientMode(enabled){
+    ambientEnabled=Boolean(enabled); $("videoSurface").classList.toggle("ambient-mode",ambientEnabled);
+    $("ambientToggle").setAttribute("aria-pressed",String(ambientEnabled)); $("ambientToggle").textContent=ambientEnabled?"On":"Off";
+    if(ambientEnabled)startAmbientSampling();else stopAmbientSampling();
   }
 
   function buildSubtitleOptions(files) {
@@ -504,7 +536,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
       select.append(option);
     });
     select.disabled = subtitleFiles.length === 0;
-    renderPlayerMenu("subtitleSelect", "subtitleMenuButton", "subtitleMenuPanel", "subtitleMenuOptions", "subtitle");
+    renderSelectOptions("subtitleSelect", "subtitleMenuOptions");
   }
   async function loadSubtitle(selected) {
     clearSubtitle();
@@ -619,19 +651,23 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
   }
 
   setupPlayerMenus();
+  resetSubtitleCustomization();
+  setAmbientMode(false);
   $("playPause").addEventListener("click", togglePlay);
   $("soundFallback").addEventListener("click", () => requestPlayback(source, true, true));
-  video.addEventListener("play", updatePlayButton);
+  video.addEventListener("play", () => { updatePlayButton(); startAmbientSampling(); });
   video.addEventListener("pause", () => {
     // A pause from native media controls should also prevent autoplay retries.
     if (source?.hasPlayed && !source.pending && video.paused) source.wantPlayback = false;
     updatePlayButton();
+    stopAmbientSampling();
     revealControls();
   });
   video.addEventListener("ended", () => {
     if (source) source.wantPlayback = false;
     $("playerMessage").hidden = true;
     updatePlayButton();
+    stopAmbientSampling();
     revealControls();
   });
   ["timeupdate", "loadedmetadata", "durationchange", "progress", "seeked"].forEach(event => video.addEventListener(event, formatTime));
@@ -683,12 +719,18 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
   });
   $("speedSelect").addEventListener("change", () => {
     video.playbackRate = Number($("speedSelect").value);
-    renderPlayerMenu("speedSelect", "speedMenuButton", "speedMenuPanel", "speedMenuOptions", "speed");
+    renderSelectOptions("speedSelect", "speedMenuOptions");
   });
+  ["subtitleSize","subtitleColor","subtitleBackground","subtitleOpacity","subtitleFont"].forEach(id => {
+    $(id).addEventListener("input", applySubtitleStyle);
+    $(id).addEventListener("change", applySubtitleStyle);
+  });
+  $("resetSubtitleStyle").addEventListener("click", resetSubtitleCustomization);
+  $("ambientToggle").addEventListener("click", () => setAmbientMode(!ambientEnabled));
   $("subtitleSelect").addEventListener("change", event => {
     if (!event.target.value) { clearSubtitle(); showNotice("Subtitles off"); }
     else loadSubtitle(event.target.value);
-    renderPlayerMenu("subtitleSelect", "subtitleMenuButton", "subtitleMenuPanel", "subtitleMenuOptions", "subtitle");
+    renderSelectOptions("subtitleSelect", "subtitleMenuOptions");
   });
   $("subtitleUploadInput").addEventListener("change", event => {
     const file = event.target.files?.[0];
@@ -702,7 +744,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     $("subtitleSelect").append(new Option("Device: " + file.name, String(index)));
     $("subtitleSelect").disabled = false;
     $("subtitleSelect").value = String(index);
-    renderPlayerMenu("subtitleSelect", "subtitleMenuButton", "subtitleMenuPanel", "subtitleMenuOptions", "subtitle");
+    renderSelectOptions("subtitleSelect", "subtitleMenuOptions");
     closePlayerMenus();
     loadSubtitle(String(index));
   });
