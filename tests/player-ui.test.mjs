@@ -35,11 +35,10 @@ test("subtitle appearance controls provide size, colour, background, opacity and
   assert.match(css, /video::cue/);
 });
 
-test("ambient mode is optional and samples the current video frame", () => {
-  assert.match(html, /id="ambientToggle"/);
-  assert.match(app, /function sampleAmbientColors\(\)/);
-  assert.match(app, /drawImage\(video/);
-  assert.match(css, /\.video-surface\.ambient-mode::before/);
+test("ambient mode is removed from the player", () => {
+  assert.doesNotMatch(html, /ambientToggle|Ambient mode/i);
+  assert.doesNotMatch(app, /ambient/i);
+  assert.doesNotMatch(css, /ambient/i);
 });
 
 test("native select values remain the source of truth for menu choices", () => {
