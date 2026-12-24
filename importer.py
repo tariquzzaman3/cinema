@@ -7,6 +7,7 @@ provide evidence for the video, audio, restoration, and distribution scope.
 """
 import csv
 import json
+import os
 import re
 from datetime import date
 from pathlib import Path
@@ -155,9 +156,10 @@ def main():
     # This creates a durable waiting list instead of sending passed films back
     # to rights review or dropping them.
     release_counts = {}
+    daily_limit = max(1, min(10, int(os.environ.get("MAX_DAILY_RELEASES", "2"))))
     for row in approved:
         release_day = date.fromisoformat(row["release_date"])
-        while release_counts.get(release_day.isoformat(), 0) >= 2:
+        while release_counts.get(release_day.isoformat(), 0) >= daily_limit:
             release_day = date.fromordinal(release_day.toordinal() + 1)
         row["release_date"] = release_day.isoformat()
         release_counts[row["release_date"]] = release_counts.get(row["release_date"], 0) + 1
