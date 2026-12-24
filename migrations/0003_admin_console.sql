@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS admin_security (id INTEGER PRIMARY KEY CHECK(id=1), window_started INTEGER, failed_attempts INTEGER NOT NULL DEFAULT 0, locked_until INTEGER);
+CREATE TABLE IF NOT EXISTS security_events (id TEXT PRIMARY KEY,event_type TEXT NOT NULL,attempted_identity TEXT,ip_address TEXT,country TEXT,city TEXT,user_agent TEXT,details TEXT,created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_security_events_created ON security_events(created_at DESC);
+CREATE TABLE IF NOT EXISTS admin_films (id TEXT PRIMARY KEY,title TEXT NOT NULL,year TEXT,category TEXT NOT NULL DEFAULT 'Classic',tags_json TEXT NOT NULL DEFAULT '[]',poster_url TEXT,source_url TEXT,magnet_uri TEXT NOT NULL,subtitle_url TEXT,rights_status TEXT NOT NULL DEFAULT 'review',rights_evidence_url TEXT,distribution_scope TEXT,file_name TEXT,file_sha256 TEXT,release_date TEXT,status TEXT NOT NULL DEFAULT 'review' CHECK(status IN ('review','waiting','published','hidden','unpublished','removed')),notes TEXT,created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),updated_at TEXT);
+CREATE INDEX IF NOT EXISTS idx_admin_films_status ON admin_films(status,release_date);
+CREATE TABLE IF NOT EXISTS admin_settings (setting_key TEXT PRIMARY KEY,value_json TEXT NOT NULL,updated_at TEXT NOT NULL);
