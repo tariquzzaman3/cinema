@@ -9,7 +9,8 @@ class ArchiveWorkflowRegressionTests(unittest.TestCase):
         return (ROOT / path).read_text(encoding="utf-8")
 
     def test_root_static_asset_handling_resolves_index(self):
-        self.assertIn('"html_handling": "auto-trailing-slash"', self.read("wrangler.jsonc"))
+        self.assertIn('"html_handling": "none"', self.read("wrangler.jsonc"))
+        self.assertIn('url.pathname==="/")return env.ASSETS.fetch(new Request(new URL("/index.html",url),req))', self.read("worker/index.js"))
 
     def test_archive_pipeline_elements_exist_for_javascript(self):
         html = self.read("site/archive-07-console.html")
