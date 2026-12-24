@@ -263,7 +263,7 @@ test("ambient option is removed and portrait settings are a centred bottom sheet
   assert.match(css, /\.settings-panel-portrait\{[\s\S]*position:fixed!important;[\s\S]*left:50%!important;[\s\S]*bottom:/);
   assert.match(css, /max-height:min\(78dvh,calc\(100dvh/);
   const worker = readFileSync(new URL("../site/sw.js", import.meta.url), "utf8");
-  assert.match(worker, /cinema-watcher-shell-v14/);
+  assert.match(worker, /cinema-watcher-shell-v15/);
   assert.match(js, /updateViaCache: "none"/);
   assert.match(js, /registration\.update\(\)/);
 });
