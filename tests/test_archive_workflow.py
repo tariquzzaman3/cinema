@@ -36,6 +36,8 @@ class ArchiveWorkflowRegressionTests(unittest.TestCase):
         workflow = self.read(".github/workflows/deploy-cloudflare.yml")
         self.assertIn("Record the last 10 publishing workflow steps", workflow)
         self.assertIn("steps.deploy-worker.outcome", workflow)
+        self.assertIn("Smoke test the live homepage, Archive 07 and public settings", workflow)
+        self.assertIn("SMOKE_OUTCOME", workflow)
 
 
 if __name__ == "__main__":
