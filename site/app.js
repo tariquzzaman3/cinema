@@ -137,7 +137,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     $("playerMessage").hidden = false;
     resetStats();
   }
-  function addMovieCard(movie) {
+  function addMovieCard(movie, targetId = "movieGrid") {
     const card = document.createElement("article");
     card.className = "movie-card";
     const poster = document.createElement("div");
@@ -168,14 +168,16 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     button.addEventListener("click", () => startMovie(movie));
     info.append(title, meta, button);
     card.append(poster, info);
-    $("movieGrid").append(card);
+    $(targetId).append(card);
   }
   let catalogueMovies = [];
   let selectedCategory = "all";
+  let featuredFilmIds = [];
   function renderCategoryFilters(categories) {
     const wrap=$("categoryFilters"); if(!wrap)return; wrap.replaceChildren();
     for(const name of ["all",...categories]){const b=document.createElement("button");b.type="button";b.className="category-chip"+(name===selectedCategory?" active":"");b.setAttribute("data-category",name);b.textContent=name==="all"?"All films":name;b.addEventListener("click",()=>{selectedCategory=name;renderCategoryFilters(categories);renderFilteredMovies();});wrap.append(b);}
   }
+  function renderFeaturedMovies(){const section=$("featuredSection"),grid=$("featuredGrid");if(!section||!grid)return;grid.replaceChildren();const chosen=featuredFilmIds.map(id=>catalogueMovies.find(m=>String(m.id)===String(id))).filter(Boolean);section.hidden=!chosen.length;chosen.forEach(movie=>addMovieCard(movie,"featuredGrid"));}
   function renderFilteredMovies(){const rows=selectedCategory==="all"?catalogueMovies:catalogueMovies.filter(m=>(m.category||"Classic")===selectedCategory||(Array.isArray(m.tags)&&m.tags.includes(selectedCategory)));$("movieGrid").replaceChildren();rows.forEach(addMovieCard);if(!rows.length){const e=document.createElement("div");e.className="empty-state";e.textContent="No films in this category yet.";$("movieGrid").append(e);}$("movieCount").textContent=rows.length+(rows.length===1?" film":" films");}
   async function loadCatalogue() {
     try {
@@ -185,7 +187,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
       const movies = Array.isArray(data) ? data : (data.movies || []);
       catalogueMovies=movies;
       renderCategoryFilters(["Action","Comedy","Drama","Horror","Documentary","Animation"]);renderFilteredMovies();
-      fetch("/api/public-settings",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(settings=>{if(settings&&Array.isArray(settings.categories))renderCategoryFilters(settings.categories);}).catch(()=>{});
+      fetch("/api/public-settings",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(settings=>{if(settings){if(Array.isArray(settings.categories))renderCategoryFilters(settings.categories);featuredFilmIds=Array.isArray(settings.featuredFilmIds)?settings.featuredFilmIds:[];renderFeaturedMovies();}}).catch(()=>{});
       if (!movies.length) {
         $("movieGrid").innerHTML = '<div class="empty-state">The catalogue is being prepared. Films appear here only after their distribution rights and exact files have been reviewed. No unverified movie is available to stream.</div>';
       }
