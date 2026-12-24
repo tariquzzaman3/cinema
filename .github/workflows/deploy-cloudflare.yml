@@ -119,7 +119,7 @@ jobs:
           echo "Homepage HTTP status: $home_status"
           if [ "$home_status" != "200" ]; then head -c 1000 /tmp/cinema-home.html; exit 1; fi
           grep -qi '<html' /tmp/cinema-home.html
-          admin_status="$(curl -sS --retry 8 --retry-all-errors --retry-delay 2 -o /tmp/archive-07.html -w '%{http_code}' "https://cinema.wacher.workers.dev/archive-07-console")"
+          admin_status="$(curl -sSL --retry 8 --retry-all-errors --retry-delay 2 -o /tmp/archive-07.html -w '%{http_code}' "https://cinema.wacher.workers.dev/archive-07-console")"
           echo "Archive 07 HTTP status: $admin_status"
           if [ "$admin_status" != "200" ]; then head -c 1000 /tmp/archive-07.html; exit 1; fi
           grep -q 'Archive 07' /tmp/archive-07.html
