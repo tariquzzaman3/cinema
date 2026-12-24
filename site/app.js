@@ -808,7 +808,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     $("installButton").hidden = false;
   });
   const themeButton=$("themeButton");
-  function applyTheme(theme){document.documentElement.dataset.theme=theme;themeButton.textContent=theme==="dark"?"☀":"☾";themeButton.setAttribute("aria-label",theme==="dark"?"Switch to light theme":"Switch to dark theme");themeButton.title=theme==="dark"?"Switch to light theme":"Switch to dark theme";try{localStorage.setItem("cinema-watcher-theme",theme);}catch(_){}}
+  function applyTheme(theme){if(document.documentElement)document.documentElement.dataset.theme=theme;themeButton.textContent=theme==="dark"?"☀":"☾";themeButton.setAttribute("aria-label",theme==="dark"?"Switch to light theme":"Switch to dark theme");themeButton.title=theme==="dark"?"Switch to light theme":"Switch to dark theme";try{localStorage.setItem("cinema-watcher-theme",theme);}catch(_){}}
   let savedTheme="dark";try{savedTheme=localStorage.getItem("cinema-watcher-theme")||"dark";}catch(_){}applyTheme(savedTheme==="light"?"light":"dark");
   themeButton.addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
   $("installButton").addEventListener("click", async () => {
