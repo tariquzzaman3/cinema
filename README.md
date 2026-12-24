@@ -14,7 +14,7 @@ Cinema Watcher is a free, installable web app for watching films that are cleare
 
 ## Free hosting and deployment
 
-The website uses GitHub Pages. There is no paid hosting, application server, or database.
+The primary public website is deployed on Cloudflare Workers at https://cinema.wacher.workers.dev/. The existing GitHub Actions workflow also publishes a GitHub Pages fallback copy. There is no paid hosting, application server, or database.
 
 Changes to the website, importer catalogue input, or player tests on `main` automatically run the publish workflow. The workflow runs JavaScript syntax checks and player regression tests, builds the rights-cleared catalogue, then deploys the static `site/` directory. It can also be run manually from **Actions → Publish Cinema Watcher website**.
 
