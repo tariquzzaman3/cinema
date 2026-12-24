@@ -1,4 +1,4 @@
-name: Check OpenCinema frontend
+name: Check Cinema Watcher frontend
 
 on:
   push:
@@ -54,4 +54,4 @@ jobs:
           test -s site/app.js
           test -s site/player-utils.js
           test -s site/sw.js
-          echo "OpenCinema frontend files are present."
+          echo "Cinema Watcher frontend files are present."
