@@ -150,22 +150,21 @@ def main():
             else:
                 approved.append(row)
 
-    # Never release more than two films on the same scheduled date.
+    # Keep every rights-cleared film approved. If a date already has two
+    # releases, roll the extra film forward to the next date with a free slot.
+    # This creates a durable waiting list instead of sending passed films back
+    # to rights review or dropping them.
     release_counts = {}
-    limited_approved = []
     for row in approved:
-        release_day = row["release_date"]
-        count = release_counts.get(release_day, 0)
-        if count >= 2:
-            row["review_reasons"] = f"Daily publication limit is two films; {release_day} already has two."
-            review.append(row)
-        else:
-            release_counts[release_day] = count + 1
-            limited_approved.append(row)
-    approved = limited_approved
+        release_day = date.fromisoformat(row["release_date"])
+        while release_counts.get(release_day.isoformat(), 0) >= 2:
+            release_day = date.fromordinal(release_day.toordinal() + 1)
+        row["release_date"] = release_day.isoformat()
+        release_counts[row["release_date"]] = release_counts.get(row["release_date"], 0) + 1
 
     today = date.today()
     catalogue = [row for row in approved if date.fromisoformat(row["release_date"]) <= today]
+    waiting = [row for row in approved if date.fromisoformat(row["release_date"]) > today]
 
     (OUTPUT / "catalog.json").write_text(
         json.dumps({"movies": catalogue}, ensure_ascii=False, indent=2) + "\n",
@@ -174,6 +173,12 @@ def main():
 
     (OUTPUT / "approved.json").write_text(
         json.dumps(approved, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    # Future, rights-cleared films only. Published films disappear on the next
+    # importer run because their release date is no longer in the future.
+    (OUTPUT / "waiting.json").write_text(
+        json.dumps({"movies": waiting}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 
@@ -185,7 +190,7 @@ def main():
 
     print(
         f"Finished. Approved: {len(approved)} | "
-        f"Needs review: {len(review)} | Duplicates skipped: {duplicates}"
+        f"Waiting for publication: {len(waiting)} | Needs review: {len(review)} | Duplicates skipped: {duplicates}"
     )
 
 
