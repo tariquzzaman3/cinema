@@ -28,13 +28,14 @@
   }
   </script>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" sizes="any">
   <link rel="stylesheet" href="./styles.css">
   <title>Cinema Watcher — Free Classic Films Online</title>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="Cinema Watcher home"><span class="brand-mark">C</span>Cinema <span>Watcher</span></a>
+    <a class="brand" href="./" aria-label="Cinema Watcher home"><img class="brand-mark" src="./icon.svg" alt="">Cinema <span>Watcher</span></a>
     <nav aria-label="Main navigation"><a class="active" href="#home">Home</a><a href="#library">Library</a></nav>
     <button id="installButton" class="quiet-button" hidden>Install app</button>
   </header>
@@ -47,7 +48,7 @@
         <p class="hero-description">Discover and watch public-domain and openly licensed classic films that have passed a rights review. Watch directly in your browser, with no account required.</p>
         <a class="primary-link" href="#library">Explore library <span aria-hidden="true">→</span></a>
       </div>
-      <div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-reel">CW</div><span class="art-caption">CINEMA WATCHER</span></div>
+      <div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><img class="hero-reel" src="./icon.svg" alt=""><span class="art-caption">CINEMA WATCHER</span></div>
     </section>
 
     <section class="library-section" id="library">
