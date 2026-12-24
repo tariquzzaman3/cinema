@@ -1,0 +1,19 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "cinema",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-25",
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cinema-watcher-db",
+      "database_id": "5acb56e3-9f4a-49dc-9f21-98e92980f0d9",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
