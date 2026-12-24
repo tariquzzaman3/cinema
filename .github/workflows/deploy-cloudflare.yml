@@ -1,0 +1,90 @@
+name: Deploy Cinema Watcher to Cloudflare
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "worker/**"
+      - "migrations/**"
+      - "wrangler.jsonc"
+      - "importer.py"
+      - "input/movies.csv"
+      - "tests/**"
+      - ".github/workflows/deploy-cloudflare.yml"
+  workflow_dispatch:
+  schedule:
+    # Keep Cloudflare's catalogue in sync with the daily Bangladesh release schedule.
+    - cron: "15 2 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cinema-watcher-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  validate-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate frontend, Worker and regression tests
+        run: |
+          node --check site/app.js
+          node --check site/player-utils.js
+          node --check site/sw.js
+          node --check site/admin.js
+          node --check worker/index.js
+          node --test tests/player-*.test.mjs
+          python -m unittest discover -s tests -p 'test_*.py'
+          python -m json.tool site/manifest.webmanifest > /dev/null
+
+      - name: Build approved movie catalogue
+        env:
+          TZ: Asia/Dhaka
+        run: |
+          python importer.py
+          cp output/catalog.json site/data/catalog.json
+
+      - name: Apply pending D1 database migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 d1 migrations apply DB --remote --force
+
+      - name: Configure private Worker secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$ADMIN_EMAIL" ]; then printf '%s' "$ADMIN_EMAIL" | npx --yes wrangler@4 secret put ADMIN_EMAIL; fi
+          if [ -n "$ADMIN_PASSWORD" ]; then printf '%s' "$ADMIN_PASSWORD" | npx --yes wrangler@4 secret put ADMIN_PASSWORD; fi
+          if [ -n "$SESSION_SECRET" ]; then printf '%s' "$SESSION_SECRET" | npx --yes wrangler@4 secret put SESSION_SECRET; fi
+          if [ -n "$RESEND_API_KEY" ]; then printf '%s' "$RESEND_API_KEY" | npx --yes wrangler@4 secret put RESEND_API_KEY; fi
+          if [ -n "$RESEND_FROM_EMAIL" ]; then printf '%s' "$RESEND_FROM_EMAIL" | npx --yes wrangler@4 secret put RESEND_FROM_EMAIL; fi
+
+      - name: Deploy Worker and website assets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy
