@@ -14,9 +14,24 @@ Cinema Watcher is a free, installable web app for watching films that are cleare
 
 ## Free hosting and deployment
 
-The primary public website is deployed on Cloudflare Workers at https://cinema.wacher.workers.dev/. The existing GitHub Actions workflow also publishes a GitHub Pages fallback copy. There is no paid hosting, application server, or database.
+The primary public website is deployed on Cloudflare Workers at https://cinema.wacher.workers.dev/, with Cloudflare D1 for private contact messages and admin sessions. The existing GitHub Actions workflow also publishes a GitHub Pages fallback copy. The app uses serverless services and does not require a separately managed server.
 
 Changes to the website, importer catalogue input, or player tests on `main` automatically run the publish workflow. The workflow runs JavaScript syntax checks and player regression tests, builds the rights-cleared catalogue, then deploys the static `site/` directory. It can also be run manually from **Actions → Publish Cinema Watcher website**.
+
+
+## Contact form and private admin inbox
+
+The public **Contact us** form stores messages in the private Cloudflare D1 database. The private admin page is available at `/admin.html`; sign-in requires the configured admin email and password, followed by a one-time code sent by email. The admin inbox can mark messages as read/replied/archived or permanently delete them. Admin API responses are excluded from the service-worker cache.
+
+Email notifications and one-time login codes use the Resend email API. To enable the full workflow, add these as **GitHub repository Actions secrets** (never commit them to source files):
+
+- `ADMIN_EMAIL` — the private admin inbox address.
+- `ADMIN_PASSWORD` — a strong, unique admin password.
+- `RESEND_API_KEY` — a Resend sending-only API key.
+- `RESEND_FROM_EMAIL` — a sender address authorized by Resend. For initial testing, Resend's `onboarding@resend.dev` sender can only deliver to the email address associated with the Resend account; a verified sender domain is needed for other recipients.
+- `SESSION_SECRET` — optional additional random secret for session/OTP hashing; if omitted, the private admin password is used as the fallback pepper.
+
+The Cloudflare deployment workflow transfers any configured secrets to Worker secrets, applies pending D1 migrations, validates the player and importer, and deploys the Worker plus the existing `site/` assets. The public email address and password are never embedded in frontend files. If the Resend/admin secrets are not yet configured, contact messages can still be stored in D1, but email notifications and admin sign-in remain unavailable until setup is complete.
 
 ## Rights review comes first
 
