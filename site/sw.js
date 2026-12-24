@@ -1,4 +1,4 @@
-const CACHE = "cinema-watcher-shell-v16";
+const CACHE = "cinema-watcher-shell-v17";
 let webTorrentCancellable = false;
 
 function webTorrentFetchResponse(event) {
@@ -87,7 +87,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== self.location.origin) return;
   // Never cache authenticated admin API responses or private contact data.
-  if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/archive-07-console") || url.pathname.startsWith("/record-room")) return;
   const torrentResponse = webTorrentFetchResponse(event);
   if (torrentResponse) {
     event.respondWith(torrentResponse);
