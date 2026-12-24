@@ -39,17 +39,30 @@ jobs:
           node --check site/app.js
           node --check site/player-utils.js
           node --check site/sw.js
+          node --check site/record-room.js
+          node --check worker/index.js
           node --test tests/player-*.test.mjs
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Read catalogue publication settings
+        id: catalogue-settings
+        run: |
+          settings="$(curl -fsS https://cinema.wacher.workers.dev/api/public-settings || echo '{"dailyLimit":2,"automationEnabled":true}')"
+          limit="$(printf '%s' "$settings" | python -c 'import json,sys; print(max(1,min(10,int(json.load(sys.stdin).get("dailyLimit",2)))))')"
+          enabled="$(printf '%s' "$settings" | python -c 'import json,sys; print("true" if json.load(sys.stdin).get("automationEnabled", True) else "false")')"
+          echo "daily_limit=$limit" >> "$GITHUB_OUTPUT"
+          echo "automation_enabled=$enabled" >> "$GITHUB_OUTPUT"
       - name: Build rights-cleared catalogue
+        if: ${{ github.event_name != 'schedule' || steps.catalogue-settings.outputs.automation_enabled == 'true' }}
         env:
           TZ: Asia/Dhaka
+          MAX_DAILY_RELEASES: ${{ steps.catalogue-settings.outputs.daily_limit }}
         run: |
           python importer.py
           cp output/catalog.json site/data/catalog.json
+          cp output/waiting.json site/data/waiting.json
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload website
