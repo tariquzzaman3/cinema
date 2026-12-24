@@ -14,7 +14,7 @@ on:
       - ".github/workflows/deploy-cloudflare.yml"
   workflow_dispatch:
   schedule:
-    # Keep Cloudflare's catalogue in sync with the daily Bangladesh release schedule.
+    # Bangladesh daily publication cycle.
     - cron: "15 2 * * *"
 
 permissions:
@@ -41,16 +41,6 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Report workflow started
-        env:
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          curl -fsS -X POST https://cinema.wacher.workers.dev/api/pipeline-status \
-            -H "Authorization: Bearer $SESSION_SECRET" -H "Content-Type: application/json" \
-            --data "$(python -c 'import json,os; print(json.dumps({"status":"running","step":"Starting","message":"Workflow started; preparing validation.","runId":os.environ["RUN_ID"],"runUrl":os.environ["RUN_URL"]}))')"
-
       - name: Validate frontend, Worker and regression tests
         run: |
           node --check site/app.js
@@ -62,36 +52,14 @@ jobs:
           python -m unittest discover -s tests -p 'test_*.py'
           python -m json.tool site/manifest.webmanifest > /dev/null
 
-      - name: Report validation complete
-        env:
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          curl -fsS -X POST https://cinema.wacher.workers.dev/api/pipeline-status \
-            -H "Authorization: Bearer $SESSION_SECRET" -H "Content-Type: application/json" \
-            --data "$(python -c 'import json,os; print(json.dumps({"status":"running","step":"Validation complete","message":"Frontend, Worker and regression tests passed.","runId":os.environ["RUN_ID"],"runUrl":os.environ["RUN_URL"]}))')"
-
       - name: Read catalogue publication settings
         id: catalogue-settings
         run: |
-          settings="$(curl -fsS https://cinema.wacher.workers.dev/api/public-settings || echo '{"dailyLimit":2}')"
+          settings="$(curl -fsS https://cinema.wacher.workers.dev/api/public-settings || echo '{"dailyLimit":2,"automationEnabled":true}')"
           limit="$(printf '%s' "$settings" | python -c 'import json,sys; print(max(1,min(10,int(json.load(sys.stdin).get("dailyLimit",2)))))')"
-          echo "daily_limit=$limit" >> "$GITHUB_OUTPUT"
           enabled="$(printf '%s' "$settings" | python -c 'import json,sys; print("true" if json.load(sys.stdin).get("automationEnabled", True) else "false")')"
+          echo "daily_limit=$limit" >> "$GITHUB_OUTPUT"
           echo "automation_enabled=$enabled" >> "$GITHUB_OUTPUT"
-
-      - name: Report publication settings
-        env:
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          DAILY_LIMIT: ${{ steps.catalogue-settings.outputs.daily_limit }}
-          AUTOMATION_ENABLED: ${{ steps.catalogue-settings.outputs.automation_enabled }}
-        run: |
-          curl -fsS -X POST https://cinema.wacher.workers.dev/api/pipeline-status \
-            -H "Authorization: Bearer $SESSION_SECRET" -H "Content-Type: application/json" \
-            --data "$(python -c 'import json,os; print(json.dumps({"status":"running","step":"Publication settings","message":"Daily limit: "+os.environ["DAILY_LIMIT"]+"; scheduled automation: "+os.environ["AUTOMATION_ENABLED"],"runId":os.environ["RUN_ID"],"runUrl":os.environ["RUN_URL"]}))')"
 
       - name: Build approved movie catalogue
         if: ${{ github.event_name != 'schedule' || steps.catalogue-settings.outputs.automation_enabled == 'true' }}
@@ -103,43 +71,11 @@ jobs:
           cp output/catalog.json site/data/catalog.json
           cp output/waiting.json site/data/waiting.json
 
-      - name: Report catalogue build complete
-        if: ${{ github.event_name != 'schedule' || steps.catalogue-settings.outputs.automation_enabled == 'true' }}
-        env:
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          curl -fsS -X POST https://cinema.wacher.workers.dev/api/pipeline-status \
-            -H "Authorization: Bearer $SESSION_SECRET" -H "Content-Type: application/json" \
-            --data "$(python -c 'import json,os; print(json.dumps({"status":"running","step":"Catalogue built","message":"Approved catalogue and waiting list generated.","runId":os.environ["RUN_ID"],"runUrl":os.environ["RUN_URL"]}))')"
-
-      - name: Report automation paused
-        if: ${{ github.event_name == 'schedule' && steps.catalogue-settings.outputs.automation_enabled != 'true' }}
-        env:
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          curl -fsS -X POST https://cinema.wacher.workers.dev/api/pipeline-status \
-            -H "Authorization: Bearer $SESSION_SECRET" -H "Content-Type: application/json" \
-            --data "$(python -c 'import json,os; print(json.dumps({"status":"skipped","step":"Automation paused","message":"Scheduled catalogue generation was skipped because automation is disabled in Archive 07.","runId":os.environ["RUN_ID"],"runUrl":os.environ["RUN_URL"]}))')"
-
       - name: Apply pending D1 database migrations
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 d1 migrations apply DB --remote --force
-
-      - name: Report database migrations complete
-        env:
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          curl -fsS -X POST https://cinema.wacher.workers.dev/api/pipeline-status \
-            -H "Authorization: Bearer $SESSION_SECRET" -H "Content-Type: application/json" \
-            --data "$(python -c 'import json,os; print(json.dumps({"status":"running","step":"Database ready","message":"D1 migrations applied.","runId":os.environ["RUN_ID"],"runUrl":os.environ["RUN_URL"]}))')"
 
       - name: Configure private Worker secrets
         env:
@@ -164,15 +100,3 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 deploy
-
-      - name: Report final workflow status
-        if: ${{ always() }}
-        env:
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-          RUN_ID: ${{ github.run_id }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          JOB_STATUS: ${{ job.status }}
-        run: |
-          curl -fsS -X POST https://cinema.wacher.workers.dev/api/pipeline-status \
-            -H "Authorization: Bearer $SESSION_SECRET" -H "Content-Type: application/json" \
-            --data "$(python -c 'import json,os; s=os.environ["JOB_STATUS"]; print(json.dumps({"status":"success" if s=="success" else ("cancelled" if s=="cancelled" else "failed"),"step":"Workflow "+s,"message":"GitHub Actions deployment "+s+".","runId":os.environ["RUN_ID"],"runUrl":os.environ["RUN_URL"]}))')"
