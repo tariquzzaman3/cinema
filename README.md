@@ -1,8 +1,8 @@
-# OpenCinema
+# Cinema Watcher
 
-OpenCinema is a free, installable web app for watching films that are cleared for public distribution. It is hosted as a static site on GitHub Pages and uses a browser-based WebTorrent player.
+Cinema Watcher is a free, installable web app for watching films that are cleared for public distribution. The primary public site is deployed on Cloudflare Workers at the address above and uses a browser-based WebTorrent player. The existing GitHub Pages workflow is retained as a separate fallback deployment.
 
-**Live website:** https://tariquzzaman3.github.io/opencinema-importer/
+**Live website:** https://cinema.wacher.workers.dev/
 
 ## Current release status
 
@@ -16,7 +16,7 @@ OpenCinema is a free, installable web app for watching films that are cleared fo
 
 The website uses GitHub Pages. There is no paid hosting, application server, or database.
 
-Changes to the website, importer catalogue input, or player tests on `main` automatically run the publish workflow. The workflow runs JavaScript syntax checks and player regression tests, builds the rights-cleared catalogue, then deploys the static `site/` directory. It can also be run manually from **Actions → Publish OpenCinema website**.
+Changes to the website, importer catalogue input, or player tests on `main` automatically run the publish workflow. The workflow runs JavaScript syntax checks and player regression tests, builds the rights-cleared catalogue, then deploys the static `site/` directory. It can also be run manually from **Actions → Publish Cinema Watcher website**.
 
 ## Rights review comes first
 
