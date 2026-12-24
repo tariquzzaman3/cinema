@@ -1,201 +1,37 @@
-const JSON_HEADERS = {
-  "content-type": "application/json; charset=utf-8",
-  "cache-control": "no-store"
-};
 const SESSION_SECONDS = 8 * 60 * 60;
 const OTP_SECONDS = 5 * 60;
-
-function json(data, status = 200, extraHeaders = {}) {
-  return new Response(JSON.stringify(data), { status, headers: { ...JSON_HEADERS, ...extraHeaders } });
-}
-function randomHex(bytes = 32) {
-  const data = new Uint8Array(bytes);
-  crypto.getRandomValues(data);
-  return [...data].map(value => value.toString(16).padStart(2, "0")).join("");
-}
-async function sha256(value) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
-}
-function safeEqual(a, b) {
-  const left = new TextEncoder().encode(String(a));
-  const right = new TextEncoder().encode(String(b));
-  let difference = left.length ^ right.length;
-  const length = Math.max(left.length, right.length);
-  for (let i = 0; i < length; i++) difference |= (left[i] || 0) ^ (right[i] || 0);
-  return difference === 0;
-}
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
-}
-function originAllowed(request) {
-  const origin = request.headers.get("Origin");
-  return Boolean(origin && origin === new URL(request.url).origin);
-}
-async function parseJson(request, maxBytes = 12000) {
-  const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > maxBytes) throw new Error("Request too large");
-  return JSON.parse(text);
-}
-async function rateLimit(env, key, limit, windowSeconds) {
-  const now = Math.floor(Date.now() / 1000);
-  const row = await env.DB.prepare("SELECT window_started, request_count FROM rate_limits WHERE rate_key = ?").bind(key).first();
-  if (!row || now - row.window_started >= windowSeconds) {
-    await env.DB.prepare("INSERT INTO rate_limits (rate_key, window_started, request_count) VALUES (?, ?, 1) ON CONFLICT(rate_key) DO UPDATE SET window_started = excluded.window_started, request_count = 1").bind(key, now).run();
-    return true;
-  }
-  if (row.request_count >= limit) return false;
-  await env.DB.prepare("UPDATE rate_limits SET request_count = request_count + 1 WHERE rate_key = ?").bind(key).run();
-  return true;
-}
-async function clientKey(request, env, prefix) {
-  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  return prefix + ":" + await sha256(ip + ":" + ((env.SESSION_SECRET || env.ADMIN_PASSWORD) || "cinema-watcher"));
-}
-async function sendEmail(env, { to, subject, html, replyTo }) {
-  if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) return false;
-  const payload = { from: env.RESEND_FROM_EMAIL, to: [to], subject, html };
-  if (replyTo) payload.reply_to = replyTo;
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { authorization: "Bearer " + env.RESEND_API_KEY, "content-type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-  return response.ok;
-}
-async function contact(request, env) {
-  if (!originAllowed(request)) return json({ ok: false, error: "Request origin rejected" }, 403);
-  const key = await clientKey(request, env, "contact");
-  if (!await rateLimit(env, key, 5, 3600)) return json({ ok: false, error: "Please wait before sending another message." }, 429);
-  let body;
-  try { body = await parseJson(request); } catch { return json({ ok: false, error: "Invalid request." }, 400); }
-  if (body.website) return json({ ok: true });
-  const name = String(body.name || "").trim();
-  const email = String(body.email || "").trim();
-  const message = String(body.message || "").trim();
-  if (name.length < 1 || name.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || message.length < 1 || message.length > 5000) {
-    return json({ ok: false, error: "Please check your name, email and message." }, 400);
-  }
-  const id = crypto.randomUUID();
-  await env.DB.prepare("INSERT INTO contact_messages (id, name, email, message) VALUES (?, ?, ?, ?)").bind(id, name, email, message).run();
-  let notificationSent = false;
-  if (env.ADMIN_EMAIL) {
-    notificationSent = await sendEmail(env, {
-      to: env.ADMIN_EMAIL,
-      subject: "New Cinema Watcher contact message",
-      replyTo: email,
-      html: "<h2>New contact message</h2><p><b>Name:</b> " + escapeHtml(name) + "</p><p><b>Email:</b> " + escapeHtml(email) + "</p><p>" + escapeHtml(message).replace(/\n/g, "<br>") + "</p>"
-    }).catch(() => false);
-  }
-  return json({ ok: true, saved: true, notificationSent });
-}
-async function adminLogin(request, env) {
-  if (!originAllowed(request)) return json({ ok: false, error: "Request origin rejected" }, 403);
-  if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD || !env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) {
-    return json({ ok: false, error: "Admin sign-in is not configured yet." }, 503);
-  }
-  const key = await clientKey(request, env, "admin-login");
-  if (!await rateLimit(env, key, 5, 900)) return json({ ok: false, error: "Too many attempts. Try again later." }, 429);
-  let body;
-  try { body = await parseJson(request, 3000); } catch { return json({ ok: false, error: "Invalid request." }, 400); }
-  const email = String(body.email || "").trim().toLowerCase();
-  if (!safeEqual(email, env.ADMIN_EMAIL.trim().toLowerCase()) || !safeEqual(String(body.password || ""), env.ADMIN_PASSWORD)) {
-    return json({ ok: false, error: "Email or password is incorrect." }, 401);
-  }
-  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
-  const challengeId = crypto.randomUUID();
-  const codeHash = await sha256(challengeId + ":" + code + ":" + (env.SESSION_SECRET || env.ADMIN_PASSWORD));
-  const expiresAt = new Date(Date.now() + OTP_SECONDS * 1000).toISOString();
-  await env.DB.prepare("DELETE FROM login_challenges WHERE email = ?").bind(env.ADMIN_EMAIL.toLowerCase()).run();
-  await env.DB.prepare("INSERT INTO login_challenges (id, email, code_hash, expires_at) VALUES (?, ?, ?, ?)").bind(challengeId, env.ADMIN_EMAIL.toLowerCase(), codeHash, expiresAt).run();
-  const sent = await sendEmail(env, {
-    to: env.ADMIN_EMAIL,
-    subject: "Your Cinema Watcher admin sign-in code",
-    html: "<p>Your one-time sign-in code is:</p><p style='font-size:30px;font-weight:bold;letter-spacing:8px'>" + code + "</p><p>This code expires in five minutes. If you did not request it, ignore this email.</p>"
-  }).catch(() => false);
-  if (!sent) {
-    await env.DB.prepare("DELETE FROM login_challenges WHERE id = ?").bind(challengeId).run();
-    return json({ ok: false, error: "Could not send verification email. Check email settings." }, 502);
-  }
-  return json({ ok: true, challengeId });
-}
-async function adminVerify(request, env) {
-  if (!originAllowed(request)) return json({ ok: false, error: "Request origin rejected" }, 403);
-  let body;
-  try { body = await parseJson(request, 2000); } catch { return json({ ok: false, error: "Invalid request." }, 400); }
-  const challengeId = String(body.challengeId || "");
-  const code = String(body.code || "");
-  if (!/^[0-9a-f-]{36}$/i.test(challengeId) || !/^\d{6}$/.test(code)) return json({ ok: false, error: "Enter the six-digit code." }, 400);
-  const challenge = await env.DB.prepare("SELECT id, code_hash, attempts, expires_at FROM login_challenges WHERE id = ?").bind(challengeId).first();
-  if (!challenge || Date.parse(challenge.expires_at) < Date.now() || challenge.attempts >= 5) {
-    if (challenge) await env.DB.prepare("DELETE FROM login_challenges WHERE id = ?").bind(challengeId).run();
-    return json({ ok: false, error: "The code expired. Sign in again." }, 401);
-  }
-  const submittedHash = await sha256(challengeId + ":" + code + ":" + (env.SESSION_SECRET || env.ADMIN_PASSWORD));
-  if (!safeEqual(submittedHash, challenge.code_hash)) {
-    await env.DB.prepare("UPDATE login_challenges SET attempts = attempts + 1 WHERE id = ?").bind(challengeId).run();
-    return json({ ok: false, error: "Incorrect code." }, 401);
-  }
-  await env.DB.prepare("DELETE FROM login_challenges WHERE id = ?").bind(challengeId).run();
-  const token = randomHex(32);
-  const tokenHash = await sha256(token);
-  const expiresAt = new Date(Date.now() + SESSION_SECONDS * 1000).toISOString();
-  await env.DB.prepare("INSERT INTO admin_sessions (token_hash, expires_at) VALUES (?, ?)").bind(tokenHash, expiresAt).run();
-  return json({ ok: true }, 200, { "set-cookie": "cw_admin=" + token + "; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=" + SESSION_SECONDS });
-}
-function cookieValue(request, name) {
-  const item = (request.headers.get("Cookie") || "").split(";").map(part => part.trim()).find(part => part.startsWith(name + "="));
-  return item ? item.slice(name.length + 1) : "";
-}
-async function requireAdmin(request, env) {
-  const token = cookieValue(request, "cw_admin");
-  if (!token) return false;
-  const hash = await sha256(token);
-  return Boolean(await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash = ? AND expires_at > ?").bind(hash, new Date().toISOString()).first());
-}
-async function adminApi(request, env, url) {
-  if (url.pathname === "/api/admin/login" && request.method === "POST") return adminLogin(request, env);
-  if (url.pathname === "/api/admin/verify" && request.method === "POST") return adminVerify(request, env);
-  if (url.pathname === "/api/admin/logout" && request.method === "POST") {
-    if (!originAllowed(request)) return json({ ok: false }, 403);
-    const token = cookieValue(request, "cw_admin");
-    if (token) await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash = ?").bind(await sha256(token)).run();
-    return json({ ok: true }, 200, { "set-cookie": "cw_admin=; HttpOnly; Secure; SameSite=Strict; Path=/api/admin; Max-Age=0" });
-  }
-  if (!await requireAdmin(request, env)) return json({ ok: false, error: "Please sign in again." }, 401);
-  if (url.pathname === "/api/admin/messages" && request.method === "GET") {
-    const result = await env.DB.prepare("SELECT id, name, email, message, status, created_at FROM contact_messages ORDER BY created_at DESC LIMIT 200").all();
-    return json({ ok: true, messages: result.results || [] });
-  }
-  const match = url.pathname.match(/^\/api\/admin\/messages\/([0-9a-f-]{36})$/i);
-  if (match && request.method === "PATCH") {
-    if (!originAllowed(request)) return json({ ok: false }, 403);
-    let body;
-    try { body = await parseJson(request, 1000); } catch { return json({ ok: false, error: "Invalid request." }, 400); }
-    const status = String(body.status || "");
-    if (!["new", "read", "replied", "archived"].includes(status)) return json({ ok: false, error: "Invalid status." }, 400);
-    await env.DB.prepare("UPDATE contact_messages SET status = ?, updated_at = ? WHERE id = ?").bind(status, new Date().toISOString(), match[1]).run();
-    return json({ ok: true });
-  }
-  if (match && request.method === "DELETE") {
-    if (!originAllowed(request)) return json({ ok: false }, 403);
-    await env.DB.prepare("DELETE FROM contact_messages WHERE id = ?").bind(match[1]).run();
-    return json({ ok: true });
-  }
-  return json({ ok: false, error: "Admin endpoint not found." }, 404);
-}
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    try {
-      if (url.pathname === "/api/health" && request.method === "GET") return json({ ok: true, service: "cinema-watcher", databaseConfigured: Boolean(env.DB) });
-      if (url.pathname === "/api/contact" && request.method === "POST") return await contact(request, env);
-      if (url.pathname.startsWith("/api/admin/")) return await adminApi(request, env, url);
-      if (url.pathname.startsWith("/api/")) return json({ ok: false, error: "API endpoint not found" }, 404);
-      return env.ASSETS.fetch(request);
-    } catch (error) {
-      console.error("Cinema Watcher request failed:", error);
-      return json({ ok: false, error: "A server error occurred. Please try again." }, 500);
-    }
-  }
-};
+const LOCK_SECONDS = 3600;
+const ADMIN_PAGE = "/archive-07-console";
+const ADMIN_ASSET = "/archive-07-console.html";
+const API = "/api/ops-7f3c";
+const DEFAULT_SETTINGS = { categories:["Action","Comedy","Drama","Horror","Documentary","Animation"], tags:["Silent Film","B&W","Classic","Short Film"], dailyLimit:2, automationEnabled:true, featuredFilmIds:[] };
+function json(data,status=200,headers={}){return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store",...headers}});}
+function notFound(){return new Response("<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>404 — Not Found</title><style>body{margin:0;background:#0b0d11;color:#d9dde5;font:15px system-ui;display:grid;min-height:100vh;place-items:center}.box{text-align:center;padding:32px}.code{font-size:64px;font-weight:700;letter-spacing:5px;color:#8b929e}p{color:#8b929e}</style></head><body><main class=box><div class=code>404</div><h1>Page not found</h1><p>The requested resource could not be located.</p></main></body></html>",{status:404,headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});}
+function randomHex(n=32){const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function sha256(v){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v));return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+function safeEqual(a,b){const x=new TextEncoder().encode(String(a)),y=new TextEncoder().encode(String(b));let d=x.length^y.length;for(let i=0;i<Math.max(x.length,y.length);i++)d|=(x[i]||0)^(y[i]||0);return d===0;}
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function originAllowed(r){const o=r.headers.get("Origin");return !!o&&o===new URL(r.url).origin;}
+async function bodyJson(r,max=12000){const s=await r.text();if(new TextEncoder().encode(s).byteLength>max)throw Error("too large");return JSON.parse(s);}
+async function mail(env,to,subject,html,replyTo){if(!env.RESEND_API_KEY||!env.RESEND_FROM_EMAIL||!to)return false;const p={from:env.RESEND_FROM_EMAIL,to:[to],subject,html};if(replyTo)p.reply_to=replyTo;const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{authorization:"Bearer "+env.RESEND_API_KEY,"content-type":"application/json"},body:JSON.stringify(p)});return r.ok;}
+async function clientKey(r,env,p){return p+":"+await sha256((r.headers.get("CF-Connecting-IP")||"unknown")+":"+(env.SESSION_SECRET||env.ADMIN_PASSWORD||"cinema-watcher"));}
+async function rateLimit(env,key,limit,window){const now=Math.floor(Date.now()/1000),row=await env.DB.prepare("SELECT window_started,request_count FROM rate_limits WHERE rate_key=?").bind(key).first();if(!row||now-row.window_started>=window){await env.DB.prepare("INSERT INTO rate_limits(rate_key,window_started,request_count) VALUES(?,?,1) ON CONFLICT(rate_key) DO UPDATE SET window_started=excluded.window_started,request_count=1").bind(key,now).run();return true;}if(row.request_count>=limit)return false;await env.DB.prepare("UPDATE rate_limits SET request_count=request_count+1 WHERE rate_key=?").bind(key).run();return true;}
+async function lockState(env){const r=await env.DB.prepare("SELECT failed_attempts,window_started,locked_until FROM admin_security WHERE id=1").first(),now=Math.floor(Date.now()/1000);if(!r)return{locked:false,remaining:0};if(r.locked_until>now)return{locked:true,remaining:r.locked_until-now};if(r.window_started&&now-r.window_started>=LOCK_SECONDS){await env.DB.prepare("UPDATE admin_security SET failed_attempts=0,window_started=?,locked_until=NULL WHERE id=1").bind(now).run();}return{locked:false,remaining:0};}
+async function failedAttempt(req,env,identity,reason){const now=Math.floor(Date.now()/1000),ip=req.headers.get("CF-Connecting-IP")||"Unavailable",ua=req.headers.get("User-Agent")||"Unavailable",country=req.headers.get("CF-IPCountry")||"Unavailable",city=req.headers.get("CF-IPCity")||"Unavailable";await env.DB.prepare("INSERT INTO admin_security(id,window_started,failed_attempts,locked_until) VALUES(1,?,1,NULL) ON CONFLICT(id) DO UPDATE SET failed_attempts=CASE WHEN ?-window_started>=3600 THEN 1 ELSE failed_attempts+1 END,window_started=CASE WHEN ?-window_started>=3600 THEN ? ELSE window_started END,locked_until=CASE WHEN ?-window_started>=3600 THEN NULL WHEN failed_attempts+1>=3 THEN ? ELSE locked_until END").bind(now,now,now,now,now,now+LOCK_SECONDS).run();const state=await env.DB.prepare("SELECT failed_attempts,locked_until FROM admin_security WHERE id=1").first();await env.DB.prepare("INSERT INTO security_events(id,event_type,attempted_identity,ip_address,country,city,user_agent,details,created_at) VALUES(?,'failed_login',?,?,?,?,?,?,?)").bind(crypto.randomUUID(),String(identity||"").slice(0,254),ip,country,city,ua.slice(0,1000),reason,new Date().toISOString()).run();if(state.failed_attempts>=3&&state.locked_until>now){await mail(env,env.ADMIN_EMAIL,"Security alert: admin entrance locked","<h2>Site-wide admin lockout</h2><p>Three failed sign-in attempts occurred within one hour. Everyone, including you, will see a 404 page for one hour.</p><ul><li><b>Attempted email:</b> "+esc(identity||"Not supplied")+"</li><li><b>IP:</b> "+esc(ip)+"</li><li><b>Approximate network location:</b> "+esc([city,country].filter(x=>x!=="Unavailable").join(", ")||"Unavailable")+"</li><li><b>Browser/device:</b> "+esc(ua)+"</li><li><b>Time UTC:</b> "+new Date(now*1000).toISOString()+"</li><li><b>Reason:</b> "+esc(reason)+"</li></ul><p>These details identify a connection and browser, not necessarily a person's identity.</p>");}return state;}
+async function contact(req,env){if(!originAllowed(req))return json({ok:false,error:"Origin rejected"},403);if(!await rateLimit(env,await clientKey(req,env,"contact"),5,3600))return json({ok:false,error:"Please wait before sending another message."},429);let b;try{b=await bodyJson(req);}catch{return json({ok:false,error:"Invalid request."},400);}if(b.website)return json({ok:true});const name=String(b.name||"").trim(),email=String(b.email||"").trim(),message=String(b.message||"").trim();if(!name||name.length>100||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!message||message.length>5000)return json({ok:false,error:"Please check your details."},400);await env.DB.prepare("INSERT INTO contact_messages(id,name,email,message) VALUES(?,?,?,?)").bind(crypto.randomUUID(),name,email,message).run();const sent=await mail(env,env.ADMIN_EMAIL,"New Cinema Watcher contact message","<h2>New contact message</h2><p><b>Name:</b> "+esc(name)+"</p><p><b>Email:</b> "+esc(email)+"</p><p>"+esc(message).replace(/\n/g,"<br>")+"</p>",email).catch(()=>false);return json({ok:true,saved:true,notificationSent:sent});}
+async function adminLogin(req,env){if(!originAllowed(req))return json({ok:false,error:"Origin rejected"},403);if((await lockState(env)).locked)return notFound();if(!env.ADMIN_EMAIL||!env.ADMIN_PASSWORD||!env.RESEND_API_KEY||!env.RESEND_FROM_EMAIL)return json({ok:false,error:"Admin sign-in is not configured."},503);let b;try{b=await bodyJson(req,3000);}catch{return json({ok:false,error:"Invalid request."},400);}const email=String(b.email||"").trim().toLowerCase(),pass=String(b.password||"");if(!safeEqual(email,env.ADMIN_EMAIL.trim().toLowerCase())||!safeEqual(pass,env.ADMIN_PASSWORD)){const s=await failedAttempt(req,env,email,"Incorrect email or password");return s.locked_until>Math.floor(Date.now()/1000)?notFound():json({ok:false,error:"Email or password is incorrect."},401);}const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,"0"),id=crypto.randomUUID(),pepper=env.SESSION_SECRET||env.ADMIN_PASSWORD,hash=await sha256(id+":"+code+":"+pepper),expiry=new Date(Date.now()+OTP_SECONDS*1000).toISOString();await env.DB.prepare("DELETE FROM login_challenges WHERE email=?").bind(env.ADMIN_EMAIL.toLowerCase()).run();await env.DB.prepare("INSERT INTO login_challenges(id,email,code_hash,expires_at) VALUES(?,?,?,?)").bind(id,env.ADMIN_EMAIL.toLowerCase(),hash,expiry).run();if(!await mail(env,env.ADMIN_EMAIL,"Your Cinema Watcher sign-in code","<p>Your one-time code:</p><p style='font-size:30px;letter-spacing:8px;font-weight:bold'>"+code+"</p><p>Expires in five minutes.</p>").catch(()=>false)){await env.DB.prepare("DELETE FROM login_challenges WHERE id=?").bind(id).run();return json({ok:false,error:"Could not send verification email."},502);}return json({ok:true,challengeId:id});}
+async function adminVerify(req,env){if(!originAllowed(req))return json({ok:false},403);if((await lockState(env)).locked)return notFound();let b;try{b=await bodyJson(req,2000);}catch{return json({ok:false,error:"Invalid request."},400);}const id=String(b.challengeId||""),code=String(b.code||"");if(!/^[0-9a-f-]{36}$/i.test(id)||!/^\d{6}$/.test(code))return json({ok:false,error:"Enter the six-digit code."},400);const row=await env.DB.prepare("SELECT id,email,code_hash,attempts,expires_at FROM login_challenges WHERE id=?").bind(id).first();if(!row||Date.parse(row.expires_at)<Date.now()||row.attempts>=5){if(row)await env.DB.prepare("DELETE FROM login_challenges WHERE id=?").bind(id).run();return json({ok:false,error:"Code expired. Sign in again."},401);}if(!safeEqual(await sha256(id+":"+code+":"+(env.SESSION_SECRET||env.ADMIN_PASSWORD)),row.code_hash)){await env.DB.prepare("UPDATE login_challenges SET attempts=attempts+1 WHERE id=?").bind(id).run();const s=await failedAttempt(req,env,row.email,"Incorrect one-time verification code");return s.locked_until>Math.floor(Date.now()/1000)?notFound():json({ok:false,error:"Incorrect verification code."},401);}await env.DB.prepare("DELETE FROM login_challenges WHERE id=?").bind(id).run();await env.DB.prepare("UPDATE admin_security SET failed_attempts=0,window_started=NULL,locked_until=NULL WHERE id=1").run();const token=randomHex(),expiry=new Date(Date.now()+SESSION_SECONDS*1000).toISOString();await env.DB.prepare("INSERT INTO admin_sessions(token_hash,expires_at) VALUES(?,?)").bind(await sha256(token),expiry).run();return json({ok:true},200,{"set-cookie":"cw_admin="+token+"; HttpOnly; Secure; SameSite=Strict; Path="+API+"; Max-Age="+SESSION_SECONDS});}
+function cookie(req){const v=(req.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("cw_admin="));return v?v.slice(9):"";}
+async function authorized(req,env){const t=cookie(req);return !!t&&!!(await env.DB.prepare("SELECT token_hash FROM admin_sessions WHERE token_hash=? AND expires_at>?").bind(await sha256(t),new Date().toISOString()).first());}
+async function settings(env){const r=await env.DB.prepare("SELECT value_json FROM admin_settings WHERE setting_key='main'").first();try{return r?{...DEFAULT_SETTINGS,...JSON.parse(r.value_json)}:DEFAULT_SETTINGS;}catch{return DEFAULT_SETTINGS;}}
+function https(v){try{return new URL(v).protocol==="https:";}catch{return false;}}
+async function adminApi(req,env,url){const p=url.pathname.slice(API.length)||"/";if(p==="/login"&&req.method==="POST")return adminLogin(req,env);if(p==="/verify"&&req.method==="POST")return adminVerify(req,env);if(p==="/logout"&&req.method==="POST"){if(!originAllowed(req))return json({ok:false},403);const t=cookie(req);if(t)await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await sha256(t)).run();return json({ok:true},200,{"set-cookie":"cw_admin=; HttpOnly; Secure; SameSite=Strict; Path="+API+"; Max-Age=0"});}if(!await authorized(req,env))return json({ok:false,error:"Please sign in again."},401);
+if(p==="/messages"&&req.method==="GET"){const r=await env.DB.prepare("SELECT id,name,email,message,status,created_at FROM contact_messages ORDER BY created_at DESC LIMIT 200").all();return json({ok:true,messages:r.results||[]});}
+const mm=p.match(/^\/messages\/([0-9a-f-]{36})$/i);if(mm&&req.method==="PATCH"){if(!originAllowed(req))return json({ok:false},403);let b;try{b=await bodyJson(req,1000);}catch{return json({ok:false},400);}if(!["new","read","replied","archived"].includes(b.status))return json({ok:false,error:"Invalid status"},400);await env.DB.prepare("UPDATE contact_messages SET status=?,updated_at=? WHERE id=?").bind(b.status,new Date().toISOString(),mm[1]).run();return json({ok:true});}if(mm&&req.method==="DELETE"){if(!originAllowed(req))return json({ok:false},403);await env.DB.prepare("DELETE FROM contact_messages WHERE id=?").bind(mm[1]).run();return json({ok:true});}
+if(p==="/films"&&req.method==="GET"){const r=await env.DB.prepare("SELECT * FROM admin_films WHERE status!='removed' ORDER BY created_at DESC").all();return json({ok:true,films:(r.results||[]).map(f=>({...f,tags:JSON.parse(f.tags_json||"[]")}))});}
+if(p==="/films"&&req.method==="POST"){if(!originAllowed(req))return json({ok:false},403);let b;try{b=await bodyJson(req,15000);}catch{return json({ok:false,error:"Invalid details"},400);}const title=String(b.title||"").trim(),magnet=String(b.magnet_uri||"").trim();if(!title||title.length>200||(!magnet.startsWith("magnet:?")&&!https(magnet)))return json({ok:false,error:"Enter a title and valid magnet or HTTPS torrent URL."},400);const id=crypto.randomUUID();await env.DB.prepare("INSERT INTO admin_films(id,title,year,category,tags_json,poster_url,source_url,magnet_uri,subtitle_url,rights_status,rights_evidence_url,distribution_scope,file_name,file_sha256,release_date,status,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind(id,title,String(b.year||"").slice(0,4),String(b.category||"Classic").slice(0,60),JSON.stringify(Array.isArray(b.tags)?b.tags.slice(0,20):[]),String(b.poster_url||""),String(b.source_url||""),magnet,String(b.subtitle_url||""),String(b.rights_status||"review"),String(b.rights_evidence_url||""),String(b.distribution_scope||""),String(b.file_name||""),String(b.file_sha256||""),String(b.release_date||""),b.status==="waiting"?"waiting":"review",String(b.notes||"").slice(0,4000)).run();return json({ok:true,id});}
+const fm=p.match(/^\/films\/([0-9a-f-]{36})$/i);if(fm&&req.method==="PATCH"){if(!originAllowed(req))return json({ok:false},403);let b;try{b=await bodyJson(req,8000);}catch{return json({ok:false},400);}const f=await env.DB.prepare("SELECT * FROM admin_films WHERE id=?").bind(fm[1]).first();if(!f)return json({ok:false,error:"Film not found"},404);const status=String(b.status||f.status),rights=String(b.rights_status||f.rights_status);if(status==="published"&&(rights!=="cleared"||!https(b.rights_evidence_url||f.rights_evidence_url)||!String(b.distribution_scope||f.distribution_scope).trim()||!String(b.file_name||f.file_name).trim()||! /^[0-9a-f]{64}$/i.test(b.file_sha256||f.file_sha256||"")||!https(b.source_url||f.source_url)))return json({ok:false,error:"Publishing blocked: clear rights and provide evidence, scope, exact filename, SHA-256 and source URL."},400);if(!["review","waiting","published","hidden","unpublished","removed"].includes(status))return json({ok:false,error:"Invalid status"},400);await env.DB.prepare("UPDATE admin_films SET category=?,tags_json=?,rights_status=?,rights_evidence_url=?,distribution_scope=?,file_name=?,file_sha256=?,release_date=?,status=?,updated_at=? WHERE id=?").bind(String(b.category||f.category).slice(0,60),JSON.stringify(Array.isArray(b.tags)?b.tags:JSON.parse(f.tags_json||"[]")),rights,String(b.rights_evidence_url||f.rights_evidence_url),String(b.distribution_scope||f.distribution_scope),String(b.file_name||f.file_name),String(b.file_sha256||f.file_sha256),String(b.release_date||f.release_date),status,new Date().toISOString(),fm[1]).run();return json({ok:true,status});}
+if(p==="/settings"&&req.method==="GET")return json({ok:true,settings:await settings(env)});if(p==="/settings"&&req.method==="PUT"){if(!originAllowed(req))return json({ok:false},403);let b;try{b=await bodyJson(req,6000);}catch{return json({ok:false},400);}const s=await settings(env),n={...s};if(Array.isArray(b.categories))n.categories=[...new Set(b.categories.map(String).map(x=>x.trim()).filter(Boolean))].slice(0,30);if(Array.isArray(b.tags))n.tags=[...new Set(b.tags.map(String).map(x=>x.trim()).filter(Boolean))].slice(0,50);if(Number.isInteger(b.dailyLimit))n.dailyLimit=Math.max(1,Math.min(10,b.dailyLimit));if(typeof b.automationEnabled==="boolean")n.automationEnabled=b.automationEnabled;if(Array.isArray(b.featuredFilmIds))n.featuredFilmIds=b.featuredFilmIds.map(String).slice(0,20);await env.DB.prepare("INSERT INTO admin_settings(setting_key,value_json,updated_at) VALUES('main',?,?) ON CONFLICT(setting_key) DO UPDATE SET value_json=excluded.value_json,updated_at=excluded.updated_at").bind(JSON.stringify(n),new Date().toISOString()).run();return json({ok:true,settings:n});}
+if(p==="/security"&&req.method==="GET"){const [e,l]=await Promise.all([env.DB.prepare("SELECT event_type,attempted_identity,ip_address,country,city,user_agent,details,created_at FROM security_events ORDER BY created_at DESC LIMIT 50").all(),lockState(env)]);return json({ok:true,events:e.results||[],lock:l});}
+if(p==="/overview"&&req.method==="GET"){const [f,m]=await Promise.all([env.DB.prepare("SELECT status,COUNT(*) AS total FROM admin_films GROUP BY status").all(),env.DB.prepare("SELECT COUNT(*) AS total FROM contact_messages WHERE status='new'").first()]);return json({ok:true,counts:Object.fromEntries((f.results||[]).map(x=>[x.status,x.total])),newMessages:m?.total||0,pipeline:"Scheduled importer runs in GitHub Actions. Detailed live workflow telemetry is not connected yet."});}return json({ok:false,error:"Not found"},404);}
+export default {async fetch(req,env){const url=new URL(req.url);try{if(url.pathname===ADMIN_PAGE||url.pathname===ADMIN_PAGE+"/"){if((await lockState(env)).locked)return notFound();return env.ASSETS.fetch(new Request(new URL(ADMIN_ASSET,url),req));}if(url.pathname===API||url.pathname.startsWith(API+"/")){if((await lockState(env)).locked)return notFound();return adminApi(req,env,url);}if(url.pathname==="/api/contact"&&req.method==="POST")return contact(req,env);if(url.pathname==="/api/public-settings"&&req.method==="GET"){const s=await settings(env);return json({categories:s.categories,tags:s.tags});}if(url.pathname==="/api/catalog"&&req.method==="GET"){const a=await env.ASSETS.fetch(new Request(new URL("/data/catalog.json",url),{headers:req.headers}));if(!a.ok)return a;const d=await a.json(),r=await env.DB.prepare("SELECT id,title,year,category,tags_json,poster_url,magnet_uri,subtitle_url,rights_status,release_date FROM admin_films WHERE status='published'").all(),extra=(r.results||[]).map(f=>({id:f.id,title:f.title,year:f.year,category:f.category,tags:JSON.parse(f.tags_json||"[]"),poster_url:f.poster_url,magnet_uri:f.magnet_uri,subtitle_url:f.subtitle_url,license:f.rights_status,release_date:f.release_date}));return json({movies:[...(Array.isArray(d)?d:(d.movies||[])),...extra]});}if(url.pathname.startsWith("/api/"))return json({ok:false,error:"API endpoint not found"},404);return env.ASSETS.fetch(req);}catch(e){console.error("Cinema Watcher request failed:",e);return json({ok:false,error:"A server error occurred."},500);}}};
