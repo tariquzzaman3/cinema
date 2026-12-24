@@ -46,7 +46,7 @@ jobs:
           node --check site/app.js
           node --check site/player-utils.js
           node --check site/sw.js
-          node --check site/admin.js
+          node --check site/record-room.js
           node --check worker/index.js
           node --test tests/player-*.test.mjs
           python -m unittest discover -s tests -p 'test_*.py'
