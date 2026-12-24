@@ -1,0 +1,42 @@
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class ArchiveWorkflowRegressionTests(unittest.TestCase):
+    def read(self, path):
+        return (ROOT / path).read_text(encoding="utf-8")
+
+    def test_root_static_asset_handling_resolves_index(self):
+        self.assertIn('"html_handling": "auto-trailing-slash"', self.read("wrangler.jsonc"))
+
+    def test_archive_pipeline_elements_exist_for_javascript(self):
+        html = self.read("site/archive-07-console.html")
+        for element_id in ("pipelineStatus", "pipelineMeta", "pipelineSteps", "pipelineHistory", "candidateList"):
+            self.assertIn(f'id="{element_id}"', html)
+
+    def test_candidate_review_is_separate_from_public_importer(self):
+        worker = self.read("worker/index.js")
+        self.assertIn('p==="/candidates"', worker)
+        self.assertIn("readCandidates(env)", worker)
+        discover = self.read(".github/workflows/discover-films.yml")
+        self.assertIn("site/data/discovery-candidates.json", discover)
+        self.assertIn("git pull --rebase origin main", discover)
+        self.assertIn("git push origin HEAD:main", discover)
+        importer = self.read("importer.py")
+        self.assertIn('INPUT = ROOT / "input" / "movies.csv"', importer)
+        self.assertNotIn("discovery-candidates.json", importer)
+
+    def test_pipeline_history_is_persisted_and_limited_to_ten(self):
+        worker = self.read("worker/index.js")
+        self.assertIn('p==="/pipeline-history"', worker)
+        self.assertIn("ORDER BY created_at DESC LIMIT 10", worker)
+        self.assertIn("DELETE FROM pipeline_events WHERE id NOT IN", worker)
+        workflow = self.read(".github/workflows/deploy-cloudflare.yml")
+        self.assertIn("Record the last 10 publishing workflow steps", workflow)
+        self.assertIn("steps.deploy-worker.outcome", workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()
