@@ -1,4 +1,4 @@
-name: Publish OpenCinema website
+name: Publish Cinema Watcher website
 
 on:
   push:
