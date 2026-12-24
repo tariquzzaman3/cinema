@@ -29,14 +29,26 @@ jobs:
         env:
           TZ: Asia/Dhaka
         run: python discover_films.py
-      - name: Save the review queue
+      - name: Save and publish the human-review queue safely
         run: |
-          if ! git diff --quiet -- input/discovery-state.json input/discovery-candidates.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add input/discovery-state.json input/discovery-candidates.json
-            git commit -m "Update daily film discovery queue"
-            git push
-          else
-            echo "No new discovery candidates today."
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp input/discovery-candidates.json site/data/discovery-candidates.json
+          git add input/discovery-state.json input/discovery-candidates.json site/data/discovery-candidates.json
+          if git diff --cached --quiet; then
+            echo "No discovery queue changes to save."
+            exit 0
           fi
+          git commit -m "Update discovered film candidates for human review"
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              echo "Discovery queue saved and published to the separate review list."
+              exit 0
+            fi
+            echo "Push attempt $attempt was rejected; rebasing safely on the latest main."
+            git pull --rebase origin main
+            sleep "$attempt"
+          done
+          echo "Could not save discovery queue after five safe push attempts."
+          exit 1
