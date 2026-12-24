@@ -52,9 +52,17 @@ jobs:
           python -m unittest discover -s tests -p 'test_*.py'
           python -m json.tool site/manifest.webmanifest > /dev/null
 
+      - name: Read catalogue publication settings
+        id: catalogue-settings
+        run: |
+          settings="$(curl -fsS https://cinema.wacher.workers.dev/api/public-settings || echo '{"dailyLimit":2}')"
+          limit="$(printf '%s' "$settings" | python -c 'import json,sys; print(max(1,min(10,int(json.load(sys.stdin).get("dailyLimit",2)))))')"
+          echo "daily_limit=$limit" >> "$GITHUB_OUTPUT"
+
       - name: Build approved movie catalogue
         env:
           TZ: Asia/Dhaka
+          MAX_DAILY_RELEASES: ${{ steps.catalogue-settings.outputs.daily_limit }}
         run: |
           python importer.py
           cp output/catalog.json site/data/catalog.json
