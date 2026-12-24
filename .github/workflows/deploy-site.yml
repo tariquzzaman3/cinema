@@ -26,6 +26,8 @@ concurrency:
 
 jobs:
   build:
+    outputs:
+      automation_enabled: ${{ steps.catalogue-settings.outputs.automation_enabled }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -71,6 +73,7 @@ jobs:
           path: site
 
   deploy:
+    if: ${{ github.event_name != 'schedule' || needs.build.outputs.automation_enabled == 'true' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
