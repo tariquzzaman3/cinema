@@ -184,9 +184,8 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
       const data = await response.json();
       const movies = Array.isArray(data) ? data : (data.movies || []);
       catalogueMovies=movies;
-      const sr=await fetch("/api/public-settings",{cache:"no-store"}).catch(()=>null);
-      const settings=sr&&sr.ok?await sr.json():{categories:["Action","Comedy","Drama","Horror","Documentary","Animation"]};
-      renderCategoryFilters(settings.categories||[]);renderFilteredMovies();
+      renderCategoryFilters(["Action","Comedy","Drama","Horror","Documentary","Animation"]);renderFilteredMovies();
+      fetch("/api/public-settings",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(settings=>{if(settings&&Array.isArray(settings.categories))renderCategoryFilters(settings.categories);}).catch(()=>{});
       if (!movies.length) {
         $("movieGrid").innerHTML = '<div class="empty-state">The catalogue is being prepared. Films appear here only after their distribution rights and exact files have been reviewed. No unverified movie is available to stream.</div>';
       }
