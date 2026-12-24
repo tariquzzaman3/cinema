@@ -42,6 +42,7 @@ jobs:
           python-version: "3.12"
 
       - name: Validate frontend, Worker and regression tests
+        id: validate
         run: |
           node --check site/app.js
           node --check site/player-utils.js
@@ -62,6 +63,7 @@ jobs:
           echo "automation_enabled=$enabled" >> "$GITHUB_OUTPUT"
 
       - name: Build approved movie catalogue
+        id: build-catalogue
         if: ${{ github.event_name != 'schedule' || steps.catalogue-settings.outputs.automation_enabled == 'true' }}
         env:
           TZ: Asia/Dhaka
@@ -72,6 +74,7 @@ jobs:
           cp output/waiting.json site/data/waiting.json
 
       - name: Apply pending D1 database migrations
+        id: migrate-db
         if: ${{ github.event_name != 'schedule' || steps.catalogue-settings.outputs.automation_enabled == 'true' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -79,6 +82,7 @@ jobs:
         run: npx --yes wrangler@4 d1 migrations apply DB --remote --force
 
       - name: Configure private Worker secrets
+        id: configure-secrets
         if: ${{ github.event_name != 'schedule' || steps.catalogue-settings.outputs.automation_enabled == 'true' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -98,8 +102,40 @@ jobs:
           if [ -n "$RESEND_FROM_EMAIL" ]; then printf '%s' "$RESEND_FROM_EMAIL" | npx --yes wrangler@4 secret put RESEND_FROM_EMAIL; fi
 
       - name: Deploy Worker and website assets
+        id: deploy-worker
         if: ${{ github.event_name != 'schedule' || steps.catalogue-settings.outputs.automation_enabled == 'true' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 deploy
+
+      - name: Record the last 10 publishing workflow steps
+        if: always()
+        env:
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          VALIDATE_OUTCOME: ${{ steps.validate.outcome }}
+          SETTINGS_OUTCOME: ${{ steps.catalogue-settings.outcome }}
+          BUILD_OUTCOME: ${{ steps.build-catalogue.outcome }}
+          MIGRATION_OUTCOME: ${{ steps.migrate-db.outcome }}
+          SECRETS_OUTCOME: ${{ steps.configure-secrets.outcome }}
+          DEPLOY_OUTCOME: ${{ steps.deploy-worker.outcome }}
+        shell: bash
+        run: |
+          set +e
+          report_step() {
+            local label="$1" outcome="$2" detail="$3" state
+            case "$outcome" in
+              success) state="success" ;;
+              failure) state="failed" ;;
+              cancelled) state="cancelled" ;;
+              *) state="skipped" ;;
+            esac
+            payload="$(jq -n --arg workflow "$GITHUB_WORKFLOW" --arg step "$label" --arg status "$state" --arg message "$detail (GitHub step result: $outcome)" --arg runId "$GITHUB_RUN_ID" --arg runUrl "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '{workflow:$workflow,step:$step,status:$status,message:$message,runId:$runId,runUrl:$runUrl}')"
+            curl -fsS -X POST "https://cinema.wacher.workers.dev/api/pipeline-status" -H "Authorization: Bearer $SESSION_SECRET" -H "Content-Type: application/json" --data "$payload" >/dev/null || echo "Could not record pipeline step: $label"
+          }
+          report_step "Validate frontend, Worker and tests" "$VALIDATE_OUTCOME" "Syntax checks and regression tests"
+          report_step "Read catalogue publication settings" "$SETTINGS_OUTCOME" "Read daily limit and automation preference"
+          report_step "Build approved movie catalogue" "$BUILD_OUTCOME" "Rights validation and catalogue generation"
+          report_step "Apply D1 database migrations" "$MIGRATION_OUTCOME" "Apply database schema updates"
+          report_step "Configure private Worker secrets" "$SECRETS_OUTCOME" "Update private runtime configuration"
+          report_step "Deploy Worker and website assets" "$DEPLOY_OUTCOME" "Publish the Worker and static site"
