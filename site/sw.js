@@ -1,4 +1,4 @@
-const CACHE = "opencinema-shell-v12";
+const CACHE = "cinema-watcher-shell-v13";
 let webTorrentCancellable = false;
 
 function webTorrentFetchResponse(event) {
@@ -15,11 +15,11 @@ function webTorrentFetchResponse(event) {
 async function serveWebTorrentRequest({ request }) {
   const { url, method, headers, destination } = request;
   const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
-  if (!windows.length) return new Response("No OpenCinema page is available to serve this torrent stream.", { status: 503 });
+  if (!windows.length) return new Response("No Cinema Watcher page is available to serve this torrent stream.", { status: 503 });
   const [data, port] = await new Promise((resolve, reject) => {
     let answered = false;
     const timeout = setTimeout(() => {
-      if (!answered) reject(new Error("Timed out waiting for the OpenCinema torrent client."));
+      if (!answered) reject(new Error("Timed out waiting for the Cinema Watcher torrent client."));
     }, 10000);
     for (const client of windows) {
       const channel = new MessageChannel();
@@ -80,7 +80,7 @@ self.addEventListener("install", (event) => {
 });
 self.addEventListener("activate", (event) => {
   event.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((key) => key.startsWith("opencinema-shell-") && key !== CACHE).map((key) => caches.delete(key))))
+    .then((keys) => Promise.all(keys.filter((key) => (key.startsWith("cinema-watcher-shell-") || key.startsWith("opencinema-shell-")) && key !== CACHE).map((key) => caches.delete(key))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (event) => {

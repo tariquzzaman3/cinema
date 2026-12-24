@@ -151,7 +151,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     } else {
       const mark = document.createElement("span");
       mark.className = "poster-placeholder";
-      mark.textContent = "OC";
+      mark.textContent = "CW";
       poster.append(mark);
     }
     const info = document.createElement("div");
@@ -193,7 +193,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     const registration = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
     let timer;
     const deadline = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new Error("The streaming service did not activate. Reload OpenCinema and try again.")), 15000);
+      timer = setTimeout(() => reject(new Error("The streaming service did not activate. Reload Cinema Watcher and try again.")), 15000);
     });
     let listener;
     try {
@@ -228,7 +228,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     // Initial autoplay always requests audio, not muted playback.
     video.muted = false;
     if (video.volume === 0) video.volume = lastVolume || 1;
-    setLoading("Preparing video streaming…", "Activating the OpenCinema streaming service");
+    setLoading("Preparing video streaming…", "Activating the Cinema Watcher streaming service");
     try {
       const { WebTorrent, error: libraryError } = await torrentLibrary;
       if (!active(session)) return;

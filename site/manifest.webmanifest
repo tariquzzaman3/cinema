@@ -1,7 +1,7 @@
 {
-  "name": "OpenCinema",
-  "short_name": "OpenCinema",
-  "description": "Watch rights-cleared public-domain and openly licensed classic films in your browser.",
+  "name": "Cinema Watcher",
+  "short_name": "Cinema",
+  "description": "Cinema Watcher lets you watch rights-cleared public-domain and openly licensed classic films in your browser.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

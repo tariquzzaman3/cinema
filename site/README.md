@@ -1,8 +1,8 @@
-# OpenCinema website and player
+# Cinema Watcher website and player
 
-OpenCinema is an installable Progressive Web App (PWA) hosted on GitHub Pages. The frontend is static: it does not need a paid server, database, or application backend.
+Cinema Watcher is an installable Progressive Web App (PWA) primarily deployed on Cloudflare Workers. The frontend is static: it does not need a paid server, database, or application backend.
 
-**Live website:** https://tariquzzaman3.github.io/opencinema-importer/
+**Live website:** https://cinema.wacher.workers.dev/
 
 The homepage has a canonical URL, descriptive search title, meta description, social-sharing metadata, WebApplication structured data, and a sitemap/robots file. The current sitemap lists the homepage; dedicated indexable watch pages should be generated as rights-cleared titles are added. Individual film pages and video-rich search results should be added only when the catalogue has cleared films with stable public watch pages.
 
@@ -38,7 +38,7 @@ Quality selection appears only when the torrent contains multiple files clearly 
 - Browser WebTorrent requires WebRTC-capable peers. Ordinary TCP/UDP BitTorrent peers alone are not sufficient.
 - A torrent may have no compatible peers, may not contain a supported video format, or may not have enough pieces available for smooth playback.
 - Supported video file extensions are MP4, WebM, M4V, and OGV. Actual codec support still depends on the browser/device.
-- Autoplay with sound, fullscreen, and screen-orientation locking are controlled by browser/device policy. OpenCinema cannot override those restrictions.
+- Autoplay with sound, fullscreen, and screen-orientation locking are controlled by browser/device policy. Cinema Watcher cannot override those restrictions.
 - The service worker caches the app shell and catalogue fallback, not movie files or torrent data.
 - WebTorrent is loaded from the pinned `webtorrent@3.0.21` package through esm.sh, so an internet connection is needed to load the library.
 
@@ -61,4 +61,4 @@ The catalogue is currently empty on purpose. Häxan and Big Buck Bunny remain un
 
 ## Deployment
 
-GitHub Actions validates the player and runs the regression tests before publishing the `site/` directory to GitHub Pages. Relevant changes pushed to `main` trigger deployment automatically. Manual deployment is also available from **Actions → Publish OpenCinema website**.
+The primary public address is hosted on Cloudflare Workers. The repository also retains its GitHub Pages deployment workflow as a separate fallback copy. GitHub Actions validates the player and regression tests before publishing the `site/` directory to GitHub Pages. Relevant changes pushed to `main` trigger that fallback deployment automatically. Manual deployment is also available from **Actions → Publish Cinema Watcher website**.

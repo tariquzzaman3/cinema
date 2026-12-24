@@ -47,3 +47,20 @@ test("native select values remain the source of truth for menu choices", () => {
   }
   assert.match(app, /select\.dispatchEvent\(new Event\("change"/);
 });
+
+
+test("Cinema Watcher branding and public SEO address are consistent", async () => {
+  const manifest = JSON.parse(await readFile(new URL("../site/manifest.webmanifest", import.meta.url), "utf8"));
+  const robots = await readFile(new URL("../site/robots.txt", import.meta.url), "utf8");
+  const sitemap = await readFile(new URL("../site/sitemap.xml", import.meta.url), "utf8");
+  const publicUrl = "https://cinema.wacher.workers.dev/";
+  assert.equal(manifest.name, "Cinema Watcher");
+  assert.equal(manifest.short_name, "Cinema");
+  assert.ok(html.includes("<title>Cinema Watcher — Free Classic Films Online</title>"));
+  assert.ok(html.includes('property="og:site_name" content="Cinema Watcher"'));
+  assert.ok(html.includes('rel="canonical" href="' + publicUrl + '"'));
+  assert.ok(html.includes('"name": "Cinema Watcher"'));
+  assert.ok(robots.includes(publicUrl + "sitemap.xml"));
+  assert.ok(sitemap.includes("<loc>" + publicUrl + "</loc>"));
+  assert.doesNotMatch(html, /OpenCinema|opencinema-importer/);
+});

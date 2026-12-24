@@ -1,4 +1,4 @@
-# OpenCinema: film rights and file verification checklist
+# Cinema Watcher: film rights and file verification checklist
 
 Use this checklist for every edition before it can enter `output/approved.json`. This is a cautious project workflow, not legal advice. If evidence is unclear, leave the title in review.
 
@@ -45,7 +45,7 @@ Posters, cover art, stills, subtitles, and promotional text can have separate ri
 
 ## 6. Record where distribution is allowed
 
-Set `distribution_scope` explicitly, for example `Bangladesh only` or `Worldwide`, and link evidence that supports that scope. If OpenCinema is publicly reachable worldwide, do not label a title worldwide-cleared unless the rights review actually covers the intended territories. If that cannot be established, keep it out of the public catalogue.
+Set `distribution_scope` explicitly, for example `Bangladesh only` or `Worldwide`, and link evidence that supports that scope. If Cinema Watcher is publicly reachable worldwide, do not label a title worldwide-cleared unless the rights review actually covers the intended territories. If that cannot be established, keep it out of the public catalogue.
 
 Examples of why local checks matter:
 - Bangladesh's Copyright Act 2023 has separate terms for films (section 23) and sound recordings (section 24): [official law text](https://bdlaws.minlaw.gov.bd/act-print-1452/section-print-52649.html).
@@ -81,7 +81,7 @@ The daily discovery job can add up to two Internet Archive leads to `input/disco
 
 The importer checks that fields exist and have valid formats. A human must still verify that the evidence is authentic, relevant, and covers the exact file and intended distribution. Never treat a successful GitHub Actions run as legal approval.
 
-## OpenCinema's current example: Häxan (1922)
+## Cinema Watcher's current example: Häxan (1922)
 
 The entry currently remains `unverified`. The Criterion Collection documents a later 2K restoration and music arrangements/performances for later editions: [Criterion's edition notes](https://www.criterion.com/films/352-h-xan). Therefore the original film's date cannot clear the soundtrack or restoration in a particular torrent copy. The Public Domain Torrents homepage itself says its listings are “believed” to be public domain and notes that previously listed films were misidentified: [source homepage](https://www.publicdomaintorrents.info/).
 
