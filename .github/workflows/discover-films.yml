@@ -2,8 +2,8 @@ name: Discover old-film candidates
 
 on:
   schedule:
-    # 08:30 Bangladesh time (UTC+6), every day.
-    - cron: "30 2 * * *"
+    # Every 8 hours (06:00, 14:00, and 22:00 Bangladesh time; GitHub cron is UTC).
+    - cron: "0 */8 * * *"
   workflow_dispatch:
 
 permissions:
