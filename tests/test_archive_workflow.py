@@ -28,16 +28,17 @@ class ArchiveWorkflowRegressionTests(unittest.TestCase):
         self.assertIn('INPUT = ROOT / "input" / "movies.csv"', importer)
         self.assertNotIn("discovery-candidates.json", importer)
 
-    def test_pipeline_history_is_persisted_and_limited_to_ten(self):
+    def test_pipeline_history_reads_latest_real_github_steps(self):
         worker = self.read("worker/index.js")
         self.assertIn('p==="/pipeline-history"', worker)
-        self.assertIn("ORDER BY created_at DESC LIMIT 10", worker)
-        self.assertIn("DELETE FROM pipeline_events WHERE id NOT IN", worker)
+        self.assertIn("readPipelineHistory()", worker)
+        self.assertIn("actions/workflows/467244487/runs?per_page=1", worker)
+        self.assertIn("jobs?per_page=10", worker)
+        self.assertIn("entries.slice(0,10)", worker)
         workflow = self.read(".github/workflows/deploy-cloudflare.yml")
-        self.assertIn("Record the last 10 publishing workflow steps", workflow)
-        self.assertIn("steps.deploy-worker.outcome", workflow)
         self.assertIn("Smoke test the live homepage, Archive 07 and public settings", workflow)
-        self.assertIn("SMOKE_OUTCOME", workflow)
+        self.assertIn("Homepage HTTP status", workflow)
+        self.assertNotIn("Record the last 10 publishing workflow steps", workflow)
 
 
 if __name__ == "__main__":
