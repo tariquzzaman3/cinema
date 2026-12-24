@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS waiting_moderation (movie_id TEXT PRIMARY KEY,status TEXT NOT NULL CHECK(status IN ('waiting','hidden','unpublished','removed')),note TEXT,updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS pipeline_status (id INTEGER PRIMARY KEY CHECK(id=1),status TEXT NOT NULL,step TEXT NOT NULL,message TEXT,run_id TEXT,run_url TEXT,updated_at TEXT NOT NULL);
