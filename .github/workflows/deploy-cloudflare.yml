@@ -58,6 +58,7 @@ jobs:
         run: |
           python importer.py
           cp output/catalog.json site/data/catalog.json
+          cp output/waiting.json site/data/waiting.json
 
       - name: Apply pending D1 database migrations
         env:
