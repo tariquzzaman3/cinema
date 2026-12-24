@@ -1,4 +1,4 @@
-const CACHE = "cinema-watcher-shell-v14";
+const CACHE = "cinema-watcher-shell-v15";
 let webTorrentCancellable = false;
 
 function webTorrentFetchResponse(event) {
