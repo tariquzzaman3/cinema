@@ -64,7 +64,7 @@ def video_files(files):
 
 
 def fetch_json(url, timeout=25):
-    request = Request(url, headers={"User-Agent": "OpenCinemaRightsDiscovery/1.0 (read-only metadata lookup)"})
+    request = Request(url, headers={"User-Agent": "CinemaWatcherRightsDiscovery/1.0 (read-only metadata lookup)"})
     with urlopen(request, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
 
