@@ -81,7 +81,7 @@ def search_archive(cutoff, license_query, fetcher=fetch_json):
     return payload.get("response", {}).get("docs", [])
 
 
-def discover(as_of, state, queue, fetcher=fetch_json, sleeper=time.sleep):
+def discover(as_of, state, queue, fetcher=fetch_json, sleeper=time.sleep, max_new=MAX_PER_DAY):
     cutoff = bangladesh_publication_cutoff(as_of)
     seen = set(state.get("seen_identifiers", []))
     queued = list(queue.get("candidates", []))
@@ -90,7 +90,7 @@ def discover(as_of, state, queue, fetcher=fetch_json, sleeper=time.sleep):
     checked = 0
 
     for license_query in LICENSE_SEARCHES:
-        if len(found) >= MAX_PER_DAY or checked >= MAX_METADATA_CHECKS:
+        if len(found) >= max_new or checked >= MAX_METADATA_CHECKS:
             break
         try:
             docs = search_archive(cutoff, license_query, fetcher)
@@ -98,7 +98,7 @@ def discover(as_of, state, queue, fetcher=fetch_json, sleeper=time.sleep):
             print(f"Internet Archive search failed ({license_query}): {exc}", file=sys.stderr)
             continue
         for doc in docs:
-            if len(found) >= MAX_PER_DAY or checked >= MAX_METADATA_CHECKS:
+            if len(found) >= max_new or checked >= MAX_METADATA_CHECKS:
                 break
             identifier = str(doc.get("identifier") or "").strip()
             if not identifier or identifier in seen or identifier in queued_ids:
@@ -167,12 +167,19 @@ def main():
     today = date.fromisoformat(args.today) if args.today else date.today()
     state = json.loads(args.state.read_text("utf-8")) if args.state.exists() else {"seen_identifiers": []}
     queue = json.loads(args.queue.read_text("utf-8")) if args.queue.exists() else {"candidates": []}
-    found = discover(today, state, queue)
+    already_found_today = sum(
+        1 for item in queue.get("candidates", [])
+        if item.get("discovered_on") == today.isoformat()
+    )
+    remaining_today = max(0, MAX_PER_DAY - already_found_today)
+    # One new candidate at most per scheduled run, and never more than two per day.
+    run_limit = min(1, remaining_today)
+    found = discover(today, state, queue, max_new=run_limit)
     args.state.parent.mkdir(parents=True, exist_ok=True)
     args.queue.parent.mkdir(parents=True, exist_ok=True)
     args.state.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", "utf-8")
     args.queue.write_text(json.dumps(queue, ensure_ascii=False, indent=2) + "\n", "utf-8")
-    print(f"Discovery complete: {len(found)} new candidates (maximum {MAX_PER_DAY}); none were approved or published.")
+    print(f"Discovery complete: {len(found)} new candidates this run; daily limit {MAX_PER_DAY}. None were approved or published.")
 
 
 if __name__ == "__main__":
