@@ -4,6 +4,7 @@ import io
 import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
@@ -52,14 +53,15 @@ class ImporterReleaseTests(unittest.TestCase):
                 importer.main()
         approved = json.loads((output_path / "approved.json").read_text("utf-8"))
         catalogue = json.loads((output_path / "catalog.json").read_text("utf-8"))
+        waiting = json.loads((output_path / "waiting.json").read_text("utf-8"))["movies"]
         with (output_path / "review.csv").open("r", encoding="utf-8") as handle:
             review = list(csv.DictReader(handle))
         temporary.cleanup()
-        return approved, catalogue["movies"], review
+        return approved, catalogue["movies"], waiting, review
 
     def test_release_date_is_required(self):
         row = valid_row("No date", "")
-        approved, catalogue, review = self.run_import([row])
+        approved, catalogue, waiting, review = self.run_import([row])
         self.assertEqual(approved, [])
         self.assertEqual(catalogue, [])
         self.assertIn("Missing release_date", review[0]["review_reasons"])
@@ -70,14 +72,18 @@ class ImporterReleaseTests(unittest.TestCase):
         self.assertEqual(len(approved), 1)
         self.assertEqual(catalogue, [])
         self.assertEqual(review, [])
+        self.assertEqual(len(waiting), 1)
 
-    def test_only_two_films_can_share_a_release_date(self):
-        rows = [valid_row(f"Film {i}", "2000-01-01") for i in range(3)]
-        approved, catalogue, review = self.run_import(rows)
-        self.assertEqual(len(approved), 2)
+    def test_third_passed_film_waits_for_next_day(self):
+        today = date.today().isoformat()
+        tomorrow = date.fromordinal(date.today().toordinal() + 1).isoformat()
+        rows = [valid_row(f"Film {i}", today) for i in range(3)]
+        approved, catalogue, waiting, review = self.run_import(rows)
+        self.assertEqual(len(approved), 3)
         self.assertEqual(len(catalogue), 2)
-        self.assertEqual(len(review), 1)
-        self.assertIn("Daily publication limit", review[0]["review_reasons"])
+        self.assertEqual(len(waiting), 1)
+        self.assertEqual(waiting[0]["release_date"], tomorrow)
+        self.assertEqual(review, [])
 
 
 if __name__ == "__main__":
