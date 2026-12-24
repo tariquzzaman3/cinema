@@ -109,6 +109,18 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx --yes wrangler@4 deploy
 
+      - name: Smoke test the live homepage, Archive 07 and public settings
+        id: smoke-test
+        if: steps.deploy-worker.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 8 --retry-all-errors --retry-delay 2 "https://cinema.wacher.workers.dev/" -o /tmp/cinema-home.html
+          grep -qi '<!doctype html' /tmp/cinema-home.html
+          curl -fsS --retry 8 --retry-all-errors --retry-delay 2 "https://cinema.wacher.workers.dev/archive-07-console" -o /tmp/archive-07.html
+          grep -q 'Archive 07' /tmp/archive-07.html
+          curl -fsS --retry 8 --retry-all-errors --retry-delay 2 "https://cinema.wacher.workers.dev/api/public-settings" | python -m json.tool > /dev/null
+
       - name: Record the last 10 publishing workflow steps
         if: always()
         env:
@@ -119,6 +131,7 @@ jobs:
           MIGRATION_OUTCOME: ${{ steps.migrate-db.outcome }}
           SECRETS_OUTCOME: ${{ steps.configure-secrets.outcome }}
           DEPLOY_OUTCOME: ${{ steps.deploy-worker.outcome }}
+          SMOKE_OUTCOME: ${{ steps.smoke-test.outcome }}
         shell: bash
         run: |
           set +e
@@ -139,3 +152,4 @@ jobs:
           report_step "Apply D1 database migrations" "$MIGRATION_OUTCOME" "Apply database schema updates"
           report_step "Configure private Worker secrets" "$SECRETS_OUTCOME" "Update private runtime configuration"
           report_step "Deploy Worker and website assets" "$DEPLOY_OUTCOME" "Publish the Worker and static site"
+          report_step "Smoke test public homepage and Archive 07" "$SMOKE_OUTCOME" "Check live homepage, admin entrance and public settings endpoint"
