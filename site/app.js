@@ -174,7 +174,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
   let selectedCategory = "all";
   function renderCategoryFilters(categories) {
     const wrap=$("categoryFilters"); if(!wrap)return; wrap.replaceChildren();
-    for(const name of ["all",...categories]){const b=document.createElement("button");b.type="button";b.className="category-chip"+(name===selectedCategory?" active":"");b.dataset.category=name;b.textContent=name==="all"?"All films":name;b.addEventListener("click",()=>{selectedCategory=name;renderCategoryFilters(categories);renderFilteredMovies();});wrap.append(b);}
+    for(const name of ["all",...categories]){const b=document.createElement("button");b.type="button";b.className="category-chip"+(name===selectedCategory?" active":"");b.setAttribute("data-category",name);b.textContent=name==="all"?"All films":name;b.addEventListener("click",()=>{selectedCategory=name;renderCategoryFilters(categories);renderFilteredMovies();});wrap.append(b);}
   }
   function renderFilteredMovies(){const rows=selectedCategory==="all"?catalogueMovies:catalogueMovies.filter(m=>(m.category||"Classic")===selectedCategory||(Array.isArray(m.tags)&&m.tags.includes(selectedCategory)));$("movieGrid").replaceChildren();rows.forEach(addMovieCard);if(!rows.length){const e=document.createElement("div");e.className="empty-state";e.textContent="No films in this category yet.";$("movieGrid").append(e);}$("movieCount").textContent=rows.length+(rows.length===1?" film":" films");}
   async function loadCatalogue() {
