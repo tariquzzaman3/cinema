@@ -20,7 +20,7 @@ test("service worker fetches the current catalogue before using its offline cach
   };
   let fetchCount = 0;
   const self = {
-    registration: { scope: "https://example.test/opencinema-importer/" },
+    registration: { scope: "https://example.test/cinema/" },
     location: { origin: "https://example.test" },
     addEventListener(type, callback) { listeners[type] = callback; },
     skipWaiting: async () => {},
@@ -34,7 +34,7 @@ test("service worker fetches the current catalogue before using its offline cach
     setTimeout, clearTimeout, MessageChannel
   };
   runInNewContext(source, context);
-  const request = () => new Request("https://example.test/opencinema-importer/data/catalog.json", { cache: "no-store" });
+  const request = () => new Request("https://example.test/cinema/data/catalog.json", { cache: "no-store" });
   const load = async () => {
     let responsePromise;
     listeners.fetch({
