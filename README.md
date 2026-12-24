@@ -21,7 +21,7 @@ Changes to the website, importer catalogue input, or player tests on `main` auto
 
 ## Contact form and private admin inbox
 
-The public **Contact us** form stores messages in the private Cloudflare D1 database. The private admin page is available at `/admin.html`; sign-in requires the configured admin email and password, followed by a one-time code sent by email. The admin inbox can mark messages as read/replied/archived or permanently delete them. Admin API responses are excluded from the service-worker cache.
+The public **Contact us** form stores messages in the private Cloudflare D1 database. The private admin page is available at `/archive-07-console`; sign-in requires the configured admin email and password, followed by a one-time code sent by email. The admin inbox can mark messages as read/replied/archived or permanently delete them. The console also manages manually entered film candidates, waiting/review/published states, categories, tags, release limits and security events. Three failed password or OTP attempts within one hour trigger a site-wide one-hour 404 lockout and an email security alert. The hidden route is an extra layer; password and email OTP remain the actual authentication. Admin API responses are excluded from the service-worker cache.
 
 Email notifications and one-time login codes use the Resend email API. To enable the full workflow, add these as **GitHub repository Actions secrets** (never commit them to source files):
 
