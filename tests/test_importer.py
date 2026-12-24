@@ -68,7 +68,7 @@ class ImporterReleaseTests(unittest.TestCase):
 
     def test_future_release_is_approved_but_not_public_yet(self):
         row = valid_row("Future film", "2999-01-01")
-        approved, catalogue, review = self.run_import([row])
+        approved, catalogue, waiting, review = self.run_import([row])
         self.assertEqual(len(approved), 1)
         self.assertEqual(catalogue, [])
         self.assertEqual(review, [])
