@@ -149,9 +149,11 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
       img.loading = "lazy";
       poster.append(img);
     } else {
-      const mark = document.createElement("span");
-      mark.className = "poster-placeholder";
-      mark.textContent = "CW";
+      const mark = document.createElement("img");
+      mark.className = "poster-placeholder-logo";
+      mark.src = "./icon.svg";
+      mark.alt = "";
+      mark.setAttribute("aria-hidden", "true");
       poster.append(mark);
     }
     const info = document.createElement("div");
