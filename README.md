@@ -9,7 +9,7 @@ Cinema Watcher is a free, installable web app for watching films that are cleare
 - The PWA shell and player are implemented.
 - The player passed the final live Sintel playback test and automated browser-behaviour regression tests. The temporary test route has been removed.
 - The public catalogue is intentionally empty. A film is added only after a human has verified the exact media file, all video/audio/restoration rights, distribution territory, and source-access permission.
-- Automated discovery runs every 8 hours and finds at most one old-film candidate per run, with a strict maximum of two candidates per Bangladesh calendar day. Candidates are never auto-approved. Fully cleared films can be scheduled at a maximum of two per day.
+- Automated discovery runs every 8 hours and finds at most one old-film candidate per run. Candidates are never auto-approved. Fully rights-cleared films are scheduled at a maximum of two per day; additional passed films are assigned the next available publication date and kept in `output/waiting.json` until their release date.
 - Häxan and Big Buck Bunny remain in the review queue. Do not publish them from the current records.
 
 ## Free hosting and deployment
@@ -31,7 +31,8 @@ Read [RIGHTS_REVIEW.md](RIGHTS_REVIEW.md) before approving any film.
 The importer uses Python's standard library and a manually prepared CSV:
 
 - `input/movies.csv` — human-reviewed candidate entries.
-- `output/approved.json` — rights-cleared entries with a scheduled release date.
+- `output/approved.json` — all rights-cleared entries with their assigned release dates.
+- `output/waiting.json` — rights-cleared films scheduled for a future date; they leave this list when their release date arrives and they enter the public catalogue.
 - `output/catalog.json` — only approved entries whose release date has arrived.
 - `output/review.csv` — incomplete, unverified, or over-limit entries.
 - `input/discovery-candidates.json` — daily old-film discovery leads; never public catalogue entries.
