@@ -633,6 +633,45 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     revealControls();
   }
 
+
+  // Contact form: messages are stored privately in D1 by the Worker.
+  const contactDialog = $("contactDialog");
+  $("contactButton").addEventListener("click", () => contactDialog.showModal());
+  $("contactClose").addEventListener("click", () => contactDialog.close());
+  contactDialog.addEventListener("click", event => {
+    if (event.target === contactDialog) contactDialog.close();
+  });
+  $("contactForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submit = $("contactSubmit");
+    const status = $("contactStatus");
+    submit.disabled = true;
+    status.textContent = "Sending your message…";
+    const data = new FormData(form);
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: data.get("name"),
+          email: data.get("email"),
+          message: data.get("message"),
+          website: data.get("website")
+        })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || "Could not send your message.");
+      status.textContent = "Thank you. Your message has been received.";
+      form.reset();
+      setTimeout(() => contactDialog.close(), 1600);
+    } catch (error) {
+      status.textContent = error.message || "Please try again later.";
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
   setupPlayerMenus();
   resetSubtitleCustomization();
   $("playPause").addEventListener("click", togglePlay);
