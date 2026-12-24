@@ -50,7 +50,7 @@ async function rateLimit(env, key, limit, windowSeconds) {
 }
 async function clientKey(request, env, prefix) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  return prefix + ":" + await sha256(ip + ":" + (env.SESSION_SECRET || "cinema-watcher"));
+  return prefix + ":" + await sha256(ip + ":" + ((env.SESSION_SECRET || env.ADMIN_PASSWORD) || "cinema-watcher"));
 }
 async function sendEmail(env, { to, subject, html, replyTo }) {
   if (!env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) return false;
@@ -91,7 +91,7 @@ async function contact(request, env) {
 }
 async function adminLogin(request, env) {
   if (!originAllowed(request)) return json({ ok: false, error: "Request origin rejected" }, 403);
-  if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD || !env.SESSION_SECRET || !env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) {
+  if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD || !env.RESEND_API_KEY || !env.RESEND_FROM_EMAIL) {
     return json({ ok: false, error: "Admin sign-in is not configured yet." }, 503);
   }
   const key = await clientKey(request, env, "admin-login");
@@ -104,7 +104,7 @@ async function adminLogin(request, env) {
   }
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
   const challengeId = crypto.randomUUID();
-  const codeHash = await sha256(challengeId + ":" + code + ":" + env.SESSION_SECRET);
+  const codeHash = await sha256(challengeId + ":" + code + ":" + (env.SESSION_SECRET || env.ADMIN_PASSWORD));
   const expiresAt = new Date(Date.now() + OTP_SECONDS * 1000).toISOString();
   await env.DB.prepare("DELETE FROM login_challenges WHERE email = ?").bind(env.ADMIN_EMAIL.toLowerCase()).run();
   await env.DB.prepare("INSERT INTO login_challenges (id, email, code_hash, expires_at) VALUES (?, ?, ?, ?)").bind(challengeId, env.ADMIN_EMAIL.toLowerCase(), codeHash, expiresAt).run();
@@ -131,7 +131,7 @@ async function adminVerify(request, env) {
     if (challenge) await env.DB.prepare("DELETE FROM login_challenges WHERE id = ?").bind(challengeId).run();
     return json({ ok: false, error: "The code expired. Sign in again." }, 401);
   }
-  const submittedHash = await sha256(challengeId + ":" + code + ":" + env.SESSION_SECRET);
+  const submittedHash = await sha256(challengeId + ":" + code + ":" + (env.SESSION_SECRET || env.ADMIN_PASSWORD));
   if (!safeEqual(submittedHash, challenge.code_hash)) {
     await env.DB.prepare("UPDATE login_challenges SET attempts = attempts + 1 WHERE id = ?").bind(challengeId).run();
     return json({ ok: false, error: "Incorrect code." }, 401);
