@@ -5,6 +5,7 @@
   "assets": {
     "directory": "./site",
     "binding": "ASSETS",
+    "html_handling": "none",
     "run_worker_first": ["/api/*", "/archive-07-console*"]
   },
   "d1_databases": [
