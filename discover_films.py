@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Discover up to two old-film candidates from Internet Archive each day.
+"""Discover one old-film candidate per scheduled run from Internet Archive.
 
 This is discovery only. Internet Archive licence metadata is uploader-supplied
 and is NOT legal proof. Nothing from this file is imported into the public
@@ -167,19 +167,14 @@ def main():
     today = date.fromisoformat(args.today) if args.today else date.today()
     state = json.loads(args.state.read_text("utf-8")) if args.state.exists() else {"seen_identifiers": []}
     queue = json.loads(args.queue.read_text("utf-8")) if args.queue.exists() else {"candidates": []}
-    already_found_today = sum(
-        1 for item in queue.get("candidates", [])
-        if item.get("discovered_on") == today.isoformat()
-    )
-    remaining_today = max(0, MAX_PER_DAY - already_found_today)
-    # One new candidate at most per scheduled run, and never more than two per day.
-    run_limit = min(1, remaining_today)
-    found = discover(today, state, queue, max_new=run_limit)
+    # Discovery runs every eight hours. Keep finding candidates independently
+    # of the separate two-films-per-day publication limit.
+    found = discover(today, state, queue, max_new=1)
     args.state.parent.mkdir(parents=True, exist_ok=True)
     args.queue.parent.mkdir(parents=True, exist_ok=True)
     args.state.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", "utf-8")
     args.queue.write_text(json.dumps(queue, ensure_ascii=False, indent=2) + "\n", "utf-8")
-    print(f"Discovery complete: {len(found)} new candidates this run; daily limit {MAX_PER_DAY}. None were approved or published.")
+    print(f"Discovery complete: {len(found)} new candidates this run. Discovery does not approve or publish films.")
 
 
 if __name__ == "__main__":
