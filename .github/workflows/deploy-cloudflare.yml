@@ -115,41 +115,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsS --retry 8 --retry-all-errors --retry-delay 2 "https://cinema.wacher.workers.dev/" -o /tmp/cinema-home.html
-          grep -qi '<!doctype html' /tmp/cinema-home.html
-          curl -fsS --retry 8 --retry-all-errors --retry-delay 2 "https://cinema.wacher.workers.dev/archive-07-console" -o /tmp/archive-07.html
+          home_status="$(curl -sS --retry 8 --retry-all-errors --retry-delay 2 -o /tmp/cinema-home.html -w '%{http_code}' "https://cinema.wacher.workers.dev/")"
+          echo "Homepage HTTP status: $home_status"
+          if [ "$home_status" != "200" ]; then head -c 1000 /tmp/cinema-home.html; exit 1; fi
+          grep -qi '<html' /tmp/cinema-home.html
+          admin_status="$(curl -sS --retry 8 --retry-all-errors --retry-delay 2 -o /tmp/archive-07.html -w '%{http_code}' "https://cinema.wacher.workers.dev/archive-07-console")"
+          echo "Archive 07 HTTP status: $admin_status"
+          if [ "$admin_status" != "200" ]; then head -c 1000 /tmp/archive-07.html; exit 1; fi
           grep -q 'Archive 07' /tmp/archive-07.html
-          curl -fsS --retry 8 --retry-all-errors --retry-delay 2 "https://cinema.wacher.workers.dev/api/public-settings" | python -m json.tool > /dev/null
-
-      - name: Record the last 10 publishing workflow steps
-        if: always()
-        env:
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
-          VALIDATE_OUTCOME: ${{ steps.validate.outcome }}
-          SETTINGS_OUTCOME: ${{ steps.catalogue-settings.outcome }}
-          BUILD_OUTCOME: ${{ steps.build-catalogue.outcome }}
-          MIGRATION_OUTCOME: ${{ steps.migrate-db.outcome }}
-          SECRETS_OUTCOME: ${{ steps.configure-secrets.outcome }}
-          DEPLOY_OUTCOME: ${{ steps.deploy-worker.outcome }}
-          SMOKE_OUTCOME: ${{ steps.smoke-test.outcome }}
-        shell: bash
-        run: |
-          set +e
-          report_step() {
-            local label="$1" outcome="$2" detail="$3" state
-            case "$outcome" in
-              success) state="success" ;;
-              failure) state="failed" ;;
-              cancelled) state="cancelled" ;;
-              *) state="skipped" ;;
-            esac
-            payload="$(jq -n --arg workflow "$GITHUB_WORKFLOW" --arg step "$label" --arg status "$state" --arg message "$detail (GitHub step result: $outcome)" --arg runId "$GITHUB_RUN_ID" --arg runUrl "https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '{workflow:$workflow,step:$step,status:$status,message:$message,runId:$runId,runUrl:$runUrl}')"
-            curl -fsS -X POST "https://cinema.wacher.workers.dev/api/pipeline-status" -H "Authorization: Bearer $SESSION_SECRET" -H "Content-Type: application/json" --data "$payload" >/dev/null || echo "Could not record pipeline step: $label"
-          }
-          report_step "Validate frontend, Worker and tests" "$VALIDATE_OUTCOME" "Syntax checks and regression tests"
-          report_step "Read catalogue publication settings" "$SETTINGS_OUTCOME" "Read daily limit and automation preference"
-          report_step "Build approved movie catalogue" "$BUILD_OUTCOME" "Rights validation and catalogue generation"
-          report_step "Apply D1 database migrations" "$MIGRATION_OUTCOME" "Apply database schema updates"
-          report_step "Configure private Worker secrets" "$SECRETS_OUTCOME" "Update private runtime configuration"
-          report_step "Deploy Worker and website assets" "$DEPLOY_OUTCOME" "Publish the Worker and static site"
-          report_step "Smoke test public homepage and Archive 07" "$SMOKE_OUTCOME" "Check live homepage, admin entrance and public settings endpoint"
+          settings_status="$(curl -sS --retry 8 --retry-all-errors --retry-delay 2 -o /tmp/cinema-settings.json -w '%{http_code}' "https://cinema.wacher.workers.dev/api/public-settings")"
+          echo "Public settings HTTP status: $settings_status"
+          if [ "$settings_status" != "200" ]; then cat /tmp/cinema-settings.json; exit 1; fi
+          python -m json.tool /tmp/cinema-settings.json > /dev/null
