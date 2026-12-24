@@ -9,7 +9,7 @@ Cinema Watcher is a free, installable web app for watching films that are cleare
 - The PWA shell and player are implemented.
 - The player passed the final live Sintel playback test and automated browser-behaviour regression tests. The temporary test route has been removed.
 - The public catalogue is intentionally empty. A film is added only after a human has verified the exact media file, all video/audio/restoration rights, distribution territory, and source-access permission.
-- Daily discovery can find up to two old-film candidates from Internet Archive metadata; candidates are never auto-approved. Fully cleared films can be scheduled at a maximum of two per day.
+- Automated discovery runs every 8 hours and finds at most one old-film candidate per run, with a strict maximum of two candidates per Bangladesh calendar day. Candidates are never auto-approved. Fully cleared films can be scheduled at a maximum of two per day.
 - Häxan and Big Buck Bunny remain in the review queue. Do not publish them from the current records.
 
 ## Free hosting and deployment
