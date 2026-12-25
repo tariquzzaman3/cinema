@@ -1,6 +1,6 @@
 # Cinema Watcher
 
-Cinema Watcher is a free, installable web app for watching films that are cleared for public distribution. The primary public site is deployed on Cloudflare Workers at the address above and uses a browser-based WebTorrent player. The existing GitHub Pages workflow is retained as a separate fallback deployment.
+Cinema Watcher is a free, installable web app for watching films cleared for distribution in Bangladesh. The official streaming site is deployed on Cloudflare Workers at the address above and uses a browser-based WebTorrent player. The old GitHub Pages movie mirror has been retired. A separate contact-only page remains accessible internationally for feedback and copyright reports.
 
 **Live website:** https://cinema.wacher.workers.dev/
 
