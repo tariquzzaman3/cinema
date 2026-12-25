@@ -201,8 +201,13 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     try {
       const response=await fetch("/api/catalog",{cache:"no-store"});if(!response.ok)throw new Error("Catalogue file not found");
       const data=await response.json(),movies=Array.isArray(data)?data:(data.movies||[]);catalogueMovies=movies;
-      renderCategoryFilters(availableCategories);refreshLibraryFilters();renderFilteredMovies();
-      const settingsResponse=await fetch("/api/public-settings",{cache:"no-store"});if(settingsResponse.ok){const settings=await settingsResponse.json();if(Array.isArray(settings.categories))renderCategoryFilters(settings.categories);availableTags=Array.isArray(settings.tags)?settings.tags:[];refreshLibraryFilters();featuredFilmIds=Array.isArray(settings.featuredFilmIds)?settings.featuredFilmIds:[];renderFeaturedMovies();renderFilteredMovies();}
+      // Keep the movie grid visible even if optional filter controls fail to initialize.
+      renderFilteredMovies();
+      try{
+        renderCategoryFilters(availableCategories);refreshLibraryFilters();
+        const settingsResponse=await fetch("/api/public-settings",{cache:"no-store"});
+        if(settingsResponse.ok){const settings=await settingsResponse.json();if(Array.isArray(settings.categories))renderCategoryFilters(settings.categories);availableTags=Array.isArray(settings.tags)?settings.tags:[];refreshLibraryFilters();featuredFilmIds=Array.isArray(settings.featuredFilmIds)?settings.featuredFilmIds:[];renderFeaturedMovies();renderFilteredMovies();}
+      }catch(filterError){console.warn("Movie filters could not be initialized",filterError);}
       if(!movies.length){$("movieGrid").innerHTML='<div class="empty-state">The catalogue is being prepared. Films appear here only after their distribution rights and exact files have been reviewed. No unverified movie is available to stream.</div>';}
     }catch(error){$("movieCount").textContent="Catalogue unavailable";$("movieGrid").innerHTML='<div class="empty-state">Could not load the movie catalogue. Check that <code>site/data/catalog.json</code> is published with the website.</div>';}
   }
