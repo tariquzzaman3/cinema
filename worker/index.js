@@ -71,10 +71,11 @@ async function syncMovieProcessing(env){
     await recordMovie(env,{id:"manual-"+f.id,title:f.title,year:f.year,source:"manual",step,state,message});
   }
   const mods=await env.DB.prepare("SELECT movie_id,status FROM waiting_moderation").all(),modMap=new Map((mods.results||[]).map(x=>[x.movie_id,x.status]));
+  const catalogIds=new Set();for(const movie of catalog)catalogIds.add(await importedId(movie));
   const seen=new Set();
   for(const m of [...waiting,...catalog]){
     const id=await importedId(m);if(seen.has(id))continue;seen.add(id);
-    const isPublic=catalog.some(x=>x.title===m.title&&String(x.year||"")===String(m.year||""));
+    const isPublic=catalogIds.has(id);
     const moderation=modMap.get(id);
     let step="import_queue",state="pending",message="Rights-cleared import is waiting for its scheduled release.";
     if(isPublic && moderation!=="hidden" && moderation!=="unpublished" && moderation!=="removed"){step="publication_verification";state="published";message="Verified: this movie is present in the public catalogue.";}
