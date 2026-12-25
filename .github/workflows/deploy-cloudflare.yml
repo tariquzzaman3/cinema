@@ -89,7 +89,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
         shell: bash
@@ -113,7 +113,7 @@ jobs:
         id: movie-processing-import
         if: steps.build-catalogue.outcome == 'success'
         env:
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUN_ID: ${{ github.run_id }}
         run: |
@@ -144,7 +144,7 @@ jobs:
               else:
                   stage,state,msg="rights_review","needs_human_review","No verified approval record was generated."
               body=json.dumps({"id":mid,"title":row.get("title"),"year":row.get("year"),"source":"imported","step":stage,"status":state,"message":msg,"run_id":os.environ["RUN_ID"],"run_url":os.environ["RUN_URL"]}).encode()
-              req=urllib.request.Request("https://cinema.wacher.workers.dev/api/movie-processing-event",data=body,headers={"Authorization":"Bearer "+os.environ["SESSION_SECRET"],"Content-Type":"application/json"},method="POST")
+              req=urllib.request.Request("https://cinema.wacher.workers.dev/api/movie-processing-event",data=body,headers={"Authorization":"Bearer "+os.environ["ADMIN_PASSWORD"],"Content-Type":"application/json"},method="POST")
               with urllib.request.urlopen(req,timeout=20) as response:
                   if response.status != 200: raise RuntimeError("Processing event rejected")
           print("Recorded processing status for each movie in input/movies.csv.")
@@ -171,7 +171,7 @@ jobs:
       - name: Record verified public movie publications
         if: steps.smoke-test.outcome == 'success'
         env:
-          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RUN_ID: ${{ github.run_id }}
         run: |
@@ -185,7 +185,7 @@ jobs:
               raw="|".join([movie.get("title",""),str(movie.get("year") or ""),movie.get("magnet_uri") or movie.get("torrent_url") or "",movie.get("source_url","")])
               mid="import-"+hashlib.sha256(raw.encode()).hexdigest()[:32]
               body=json.dumps({"id":mid,"title":movie.get("title"),"year":movie.get("year"),"source":"imported","step":"publication_verification","status":"published","message":"Verified after deployment: the movie is present in the live public catalogue endpoint.","run_id":os.environ["RUN_ID"],"run_url":os.environ["RUN_URL"]}).encode()
-              req=urllib.request.Request("https://cinema.wacher.workers.dev/api/movie-processing-event",data=body,headers={"Authorization":"Bearer "+os.environ["SESSION_SECRET"],"Content-Type":"application/json"},method="POST")
+              req=urllib.request.Request("https://cinema.wacher.workers.dev/api/movie-processing-event",data=body,headers={"Authorization":"Bearer "+os.environ["ADMIN_PASSWORD"],"Content-Type":"application/json"},method="POST")
               with urllib.request.urlopen(req,timeout=20) as response:
                   if response.status != 200: raise RuntimeError("Publication event rejected")
           print("Verified live catalogue movies and recorded publication status.")
