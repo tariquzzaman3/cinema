@@ -42,7 +42,7 @@ async function recordMovie(env,m){
   const runUrl=String(m.run_url||"").startsWith("https://github.com/")?String(m.run_url).slice(0,500):"";
   const now=new Date().toISOString();
   const old=await env.DB.prepare("SELECT current_step,status,title,year,source_type FROM movie_processing WHERE id=?").bind(id).first();
-  await env.DB.prepare("INSERT INTO movie_processing(id,title,year,source_type,current_step,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,year=excluded.year,source_type=excluded.source_type,current_step=excluded.current_step,status=excluded.status,updated_at=excluded.updated_at").bind(id,title,year,source,step,state,now,now).run();
+  await env.DB.prepare("INSERT INTO movie_processing(id,title,year,source_type,current_step,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,year=excluded.year,source_type=excluded.source_type,current_step=excluded.current_step,status=excluded.status,updated_at=CASE WHEN movie_processing.title!=excluded.title OR movie_processing.year!=excluded.year OR movie_processing.current_step!=excluded.current_step OR movie_processing.status!=excluded.status THEN excluded.updated_at ELSE movie_processing.updated_at END").bind(id,title,year,source,step,state,now,now).run();
   if(!old){
     const firstLabel=source==="discovery"?"Discovered":"Submitted manually";
     await env.DB.prepare("INSERT INTO movie_processing_events(id,movie_id,step_key,step_label,status,message,run_id,run_url,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,"submission",firstLabel,"success","A movie record was created in the processing ledger.",runId,runUrl,now).run();
