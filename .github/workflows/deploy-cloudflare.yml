@@ -95,7 +95,7 @@ jobs:
               elif mid in approved_keys: step,state,message="import_queue","pending","Rights checks passed. The movie is waiting for its scheduled release."
               else: step,state,message="rights_review","needs_human_review","No verified approval record was generated."
               movies.append({"id":mid,"title":row.get("title"),"year":row.get("year"),"source":"imported","step":step,"state":state,"message":message,"run_id":os.environ.get("RUN_ID",""),"run_url":os.environ.get("RUN_URL","")})
-          Path("site/data/movie-processing.json").write_text(json.dumps({"movies":movies},ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+          Path("site/data/movie-processing.json").write_text(json.dumps({"movies":movies},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
           print("Prepared per-movie processing records:",len(movies))
           PY
       - name: Apply pending D1 database migrations
