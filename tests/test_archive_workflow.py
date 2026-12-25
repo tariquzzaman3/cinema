@@ -49,6 +49,14 @@ class ArchiveWorkflowRegressionTests(unittest.TestCase):
         self.assertIn("Smoke test the live homepage, Archive 07 and public settings", workflow)
         self.assertIn("Homepage HTTP status", workflow)
         self.assertNotIn("Record the last 10 publishing workflow steps", workflow)
+        self.assertIn('p==="/movie-log"', worker)
+        self.assertIn("LIMIT 100", worker)
+        self.assertIn("dailySearchLimit", worker)
+        self.assertIn("dailySearchLimit", self.read("site/archive-07-console.html"))
+        self.assertIn("movieSearchButton", self.read("site/index.html"))
+        self.assertIn("categoryFilter", self.read("site/index.html"))
+        self.assertIn("languageFilter", self.read("site/index.html"))
+        self.assertIn("if(!wrap)return", self.read("site/record-room.js"))
 
 
 if __name__ == "__main__":
