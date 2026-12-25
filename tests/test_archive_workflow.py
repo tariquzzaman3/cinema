@@ -12,10 +12,19 @@ class ArchiveWorkflowRegressionTests(unittest.TestCase):
         self.assertIn('"html_handling": "none"', self.read("wrangler.jsonc"))
         self.assertIn('url.pathname==="/")return env.ASSETS.fetch(new Request(new URL("/index.html",url),req))', self.read("worker/index.js"))
 
-    def test_archive_pipeline_elements_exist_for_javascript(self):
+    def test_movie_processing_history_replaces_deployment_panels(self):
         html = self.read("site/archive-07-console.html")
-        for element_id in ("pipelineStatus", "pipelineMeta", "pipelineSteps", "pipelineHistory", "candidateList"):
+        for element_id in ("movieProcessingSearch", "movieProcessingFilter", "movieProcessingStatus", "movieProcessingList", "candidateList"):
             self.assertIn(f'id="{element_id}"', html)
+        self.assertIn("Movie Processing History", html)
+        self.assertNotIn("Last 10 publishing steps", html)
+        self.assertNotIn("<h3>Processing pipeline</h3>", html)
+        script = self.read("site/record-room.js")
+        self.assertIn('api("/movie-processing")', script)
+        self.assertIn('api("/movie-processing/"+encodeURIComponent(id))', script)
+        migration = self.read("migrations/0007_movie_processing.sql")
+        self.assertIn("CREATE TABLE IF NOT EXISTS movie_processing", migration)
+        self.assertIn("CREATE TABLE IF NOT EXISTS movie_processing_events", migration)
 
     def test_candidate_review_is_separate_from_public_importer(self):
         worker = self.read("worker/index.js")
