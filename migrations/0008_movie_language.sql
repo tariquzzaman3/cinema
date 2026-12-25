@@ -1,0 +1,1 @@
+ALTER TABLE admin_films ADD COLUMN language TEXT NOT NULL DEFAULT '';
