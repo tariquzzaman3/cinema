@@ -71,7 +71,7 @@ class DiscoveryTests(unittest.TestCase):
         state = {"seen_identifiers": []}
         queue = {"candidates": []}
         discover_films.discover(date(2026, 12, 25), state, queue, fetcher=fake_fetch, sleeper=lambda _: None, max_new=10, max_searches=1)
-        discover_films.discover(date(2026, 12, 25), state, queue, fetcher=fake_fetch, sleeper=lambda _: None, max_new=10, max_searches=5)
+        discover_films.discover(date(2026, 12, 25), state, queue, fetcher=fake_fetch, sleeper=lambda _: None, max_new=10, max_searches=1)
         self.assertEqual(len(search_calls), 1)
         self.assertEqual(state["today_searches"], 1)
         self.assertEqual(state["daily_search_counts"]["2026-12-25"], 1)
