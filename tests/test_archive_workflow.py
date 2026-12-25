@@ -57,6 +57,9 @@ class ArchiveWorkflowRegressionTests(unittest.TestCase):
         self.assertIn("categoryFilter", self.read("site/index.html"))
         self.assertIn("languageFilter", self.read("site/index.html"))
         self.assertIn("if(!wrap)return", self.read("site/record-room.js"))
+        self.assertIn("daily_search_limit", self.read(".github/workflows/discover-films.yml"))
+        self.assertIn("language", self.read("importer.py"))
+        self.assertIn("language", self.read("migrations/0008_movie_language.sql"))
 
 
 if __name__ == "__main__":
