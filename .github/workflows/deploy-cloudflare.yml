@@ -122,13 +122,23 @@ jobs:
           set -euo pipefail
           home_status="$(curl -sS --connect-timeout 10 --max-time 20 --retry 3 --retry-all-errors --retry-delay 2 -o /tmp/cinema-home.html -w '%{http_code}' "https://cinema.wacher.workers.dev/")"
           echo "Homepage HTTP status: $home_status"
-          if [ "$home_status" != "200" ]; then head -c 1000 /tmp/cinema-home.html; exit 1; fi
-          grep -qi '<html' /tmp/cinema-home.html
+          if [ "$home_status" = "200" ]; then
+            grep -qi '<html' /tmp/cinema-home.html
+          elif [ "$home_status" = "451" ]; then
+            grep -qi 'available only in Bangladesh' /tmp/cinema-home.html
+          else
+            head -c 1000 /tmp/cinema-home.html; exit 1
+          fi
           admin_status="$(curl -sSL --connect-timeout 10 --max-time 20 --retry 3 --retry-all-errors --retry-delay 2 --max-redirs 5 -o /tmp/archive-07.html -w '%{http_code}' "https://cinema.wacher.workers.dev/archive-07-console")"
           echo "Archive 07 HTTP status: $admin_status"
           if [ "$admin_status" != "200" ]; then head -c 1000 /tmp/archive-07.html; exit 1; fi
           grep -q 'Archive 07' /tmp/archive-07.html
           settings_status="$(curl -sS --connect-timeout 10 --max-time 20 --retry 3 --retry-all-errors --retry-delay 2 -o /tmp/cinema-settings.json -w '%{http_code}' "https://cinema.wacher.workers.dev/api/public-settings")"
           echo "Public settings HTTP status: $settings_status"
-          if [ "$settings_status" != "200" ]; then cat /tmp/cinema-settings.json; exit 1; fi
-          python -m json.tool /tmp/cinema-settings.json > /dev/null
+          if [ "$settings_status" = "200" ]; then
+            python -m json.tool /tmp/cinema-settings.json > /dev/null
+          elif [ "$settings_status" = "451" ]; then
+            grep -qi 'available only in Bangladesh' /tmp/cinema-settings.json
+          else
+            cat /tmp/cinema-settings.json; exit 1
+          fi
