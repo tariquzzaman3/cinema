@@ -139,6 +139,8 @@ video::cue{color:var(--caption-color,#fff);background:var(--caption-background,r
 .contact-dialog{width:min(480px,calc(100% - 28px));max-width:480px;padding:0;border:1px solid #ffffff25;border-radius:16px;background:#121722;color:#f4f6fa;box-shadow:0 24px 80px #000b}
 .contact-dialog::backdrop{background:#000b;backdrop-filter:blur(4px)}
 .contact-form{display:grid;gap:15px;padding:24px}
+.contact-intro{margin:0;color:#aab5c6;font-size:13px;line-height:1.65}
+.support-link{display:inline-block;text-decoration:none}
 .contact-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .contact-heading h2{margin:0 0 6px;font-size:28px}
 .contact-heading .eyebrow{margin:0 0 6px}
