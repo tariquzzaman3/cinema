@@ -41,6 +41,26 @@ class DiscoveryTests(unittest.TestCase):
         self.assertTrue(all(item["review_status"] == "needs_human_rights_review" for item in added))
         self.assertEqual(state["last_run_added"], 2)
 
+    def test_daily_limit_is_shared_across_multiple_runs(self):
+        def fake_fetch(url):
+            if "advancedsearch.php" in url:
+                return {"response": {"docs": [
+                    {"identifier": f"daily{i}", "title": f"Daily {i}", "year": "1930",
+                     "licenseurl": "https://creativecommons.org/publicdomain/mark/1.0/"}
+                    for i in range(5)
+                ]}}
+            identifier = url.rsplit("/", 1)[-1]
+            return {"metadata": {"title": identifier, "year": "1930",
+                    "licenseurl": "https://creativecommons.org/publicdomain/mark/1.0/"},
+                    "files": [{"name": f"{identifier}.mp4"}]}
+        state = {"seen_identifiers": []}
+        queue = {"candidates": []}
+        first = discover_films.discover(date(2026, 12, 25), state, queue, fetcher=fake_fetch, sleeper=lambda _: None, max_new=1)
+        second = discover_films.discover(date(2026, 12, 25), state, queue, fetcher=fake_fetch, sleeper=lambda _: None, max_new=2)
+        self.assertEqual(len(first), 1)
+        self.assertEqual(len(second), 1)
+        self.assertEqual(state["today_total_added"], 2)
+
     def test_existing_items_are_not_added_again(self):
         def fake_fetch(url):
             if "advancedsearch.php" in url:
