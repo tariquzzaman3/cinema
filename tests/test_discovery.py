@@ -61,6 +61,21 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(len(second), 1)
         self.assertEqual(state["today_total_added"], 2)
 
+    def test_daily_archive_search_query_limit_is_shared_across_runs(self):
+        search_calls = []
+        def fake_fetch(url):
+            if "advancedsearch.php" in url:
+                search_calls.append(url)
+                return {"response": {"docs": []}}
+            raise AssertionError("No metadata lookup is expected for an empty result set")
+        state = {"seen_identifiers": []}
+        queue = {"candidates": []}
+        discover_films.discover(date(2026, 12, 25), state, queue, fetcher=fake_fetch, sleeper=lambda _: None, max_new=10, max_searches=1)
+        discover_films.discover(date(2026, 12, 25), state, queue, fetcher=fake_fetch, sleeper=lambda _: None, max_new=10, max_searches=5)
+        self.assertEqual(len(search_calls), 1)
+        self.assertEqual(state["today_searches"], 1)
+        self.assertEqual(state["daily_search_counts"]["2026-12-25"], 1)
+
     def test_existing_items_are_not_added_again(self):
         def fake_fetch(url):
             if "advancedsearch.php" in url:
