@@ -36,7 +36,7 @@ jobs:
               settings=json.load(response)
           limit=max(1,min(10,int(settings.get("dailySearchLimit",2))))
           with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as output:
-              output.write(f"daily_search_limit={limit}\\n")
+              output.write(f"daily_search_limit={limit}\n")
           print(f"Daily discovery limit: {limit}")
           PY
       - name: Discover candidates within the daily limit
