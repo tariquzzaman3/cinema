@@ -39,7 +39,7 @@ jobs:
           import json, os, urllib.request
           queue=json.load(open("input/discovery-candidates.json",encoding="utf-8"))
           for movie in queue.get("candidates",[]):
-              mid="discovery-"+str(movie.get("identifier") or "")
+              mid="discovery-"+str(movie.get("identifier") or "")[:80]
               body=json.dumps({"id":mid,"title":movie.get("title"),"year":movie.get("year"),"source":"discovery","step":"rights_review","status":"needs_human_review","message":"Discovery metadata collected. Exact media, uploader authority, soundtrack, restoration, territory and source terms still require human review.","run_id":os.environ["RUN_ID"],"run_url":os.environ["RUN_URL"]}).encode()
               req=urllib.request.Request("https://cinema.wacher.workers.dev/api/movie-processing-event",data=body,headers={"Authorization":"Bearer "+os.environ["SESSION_SECRET"],"Content-Type":"application/json"},method="POST")
               with urllib.request.urlopen(req,timeout=20) as response:
