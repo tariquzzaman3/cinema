@@ -8,20 +8,20 @@ Cinema Watcher is a free, installable web app for watching films that are cleare
 
 - The PWA shell and player are implemented.
 - The player passed the final live Sintel playback test and automated browser-behaviour regression tests. The temporary test route has been removed.
-- The public catalogue is intentionally empty. A film is added only after a human has verified the exact media file, all video/audio/restoration rights, distribution territory, and source-access permission.
+- The public catalogue is intentionally empty. A film is added only after a human has verified the exact media file, all video/audio/restoration rights, Bangladesh-only distribution permission, and source-access permission.
 - Automated discovery runs every 8 hours and finds at most one old-film candidate per run. Candidates are never auto-approved. Fully rights-cleared films are scheduled at a maximum of two per day; additional passed films are assigned the next available publication date and kept in `output/waiting.json` until their release date.
 - Häxan and Big Buck Bunny remain in the review queue. Do not publish them from the current records.
 
 ## Free hosting and deployment
 
-The primary public website is deployed on Cloudflare Workers at https://cinema.wacher.workers.dev/, with Cloudflare D1 for private contact messages and admin sessions. The existing GitHub Actions workflow also publishes a GitHub Pages fallback copy. The app uses serverless services and does not require a separately managed server.
+The public streaming service is deployed on Cloudflare Workers at https://cinema.wacher.workers.dev/, with Cloudflare D1 for private contact messages and admin sessions. The legacy GitHub Pages address now serves only a retirement notice; it no longer hosts the player or movie catalogue. The app uses serverless services and does not require a separately managed server.
 
-Changes to the website, importer catalogue input, or player tests on `main` automatically run the publish workflow. The workflow runs JavaScript syntax checks and player regression tests, builds the rights-cleared catalogue, then deploys the static `site/` directory. It can also be run manually from **Actions → Publish Cinema Watcher website**.
+Changes to the website, Worker, importer catalogue input, or tests on `main` automatically run the Cloudflare deployment workflow. It validates the frontend and importer, builds the rights-cleared catalogue, applies D1 migrations, and deploys the Worker plus `site/` assets. It can also be run manually from **Actions → Deploy Cinema Watcher to Cloudflare**.
 
 
 ## Contact form and private admin inbox
 
-The public **Contact us** form stores messages in the private Cloudflare D1 database. The private admin page is available at `/archive-07-console`; sign-in requires the configured admin email and password, followed by a one-time code sent by email. The admin inbox can mark messages as read/replied/archived or permanently delete them. The console also manages manually entered film candidates, waiting/review/published states, categories, tags, release limits and security events. Three failed password or OTP attempts within one hour trigger a site-wide one-hour 404 lockout and an email security alert. The hidden route is an extra layer; password and email OTP remain the actual authentication. Admin API responses are excluded from the service-worker cache.
+The public **Contact us** form stores messages in the private Cloudflare D1 database. Users are invited to send problems, feedback, suggestions, questions, and copyright concerns through this form. The footer also links to the project support page: https://www.supportkori.com/tariquzzaman. The private admin page is available at `/archive-07-console`; sign-in requires the configured admin email and password, followed by a one-time code sent by email. The admin inbox can mark messages as read/replied/archived or permanently delete them. The console also manages manually entered film candidates, waiting/review/published states, categories, tags, release limits and security events. Three failed password or OTP attempts within one hour trigger a site-wide one-hour 404 lockout and an email security alert. The hidden route is an extra layer; password and email OTP remain the actual authentication. Admin API responses are excluded from the service-worker cache.
 
 Email notifications and one-time login codes use the Resend email API. To enable the full workflow, add these as **GitHub repository Actions secrets** (never commit them to source files):
 
@@ -37,7 +37,7 @@ The Cloudflare deployment workflow transfers any configured secrets to Worker se
 
 A torrent link or an old release year does **not** prove that a particular copy can be redistributed. The original film, soundtrack, restoration, subtitles, posters, and other additions may have different rights. Copyright rules also differ by country.
 
-The importer does not make legal determinations. It checks that the required evidence fields are present and correctly formatted. A successful GitHub Actions run is a data-validation result, **not** legal approval. Under Bangladesh Copyright Act 2023 section 23, the film term is generally measured from publication—not the director's death. This is only a Bangladesh-specific age screen; global distribution still requires territory-by-territory clearance.
+The importer does not make legal determinations. It checks that the required evidence fields are present and correctly formatted, and it now accepts only the exact distribution scope `Bangladesh only`. A successful GitHub Actions run is a data-validation result, **not** legal approval. Under Bangladesh Copyright Act 2023 section 23, the film term is generally measured from publication—not the director's death; section 24 separately addresses sound recordings. This remains a preliminary legal screen, not clearance of a particular copy. The Worker restricts public site and catalogue requests to Cloudflare geolocation country code BD and returns HTTP 451 elsewhere. The admin console remains available behind its existing password-and-OTP authentication. Country checks are IP-based, so VPNs, proxies, or previously cached/offline content can bypass or complicate the restriction; geoblocking is not proof of copyright permission or a guarantee of territorial exclusivity.
 
 Read [RIGHTS_REVIEW.md](RIGHTS_REVIEW.md) before approving any film.
 

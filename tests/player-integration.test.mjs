@@ -119,7 +119,7 @@ function createHarness({ variants = false, subtitlePromise, delayedService, movi
     ...helpers, duration: helpers.formatDuration, WebTorrent, document, window, screen,
     navigator: { serviceWorker }, location: { search: "?test=sintel", protocol: "https:" },
     URL: mockURL, Option, HTMLMediaElement: { HAVE_METADATA: 1 },
-    AbortController, TextDecoder, Blob, console, fetch: async () => ({ ok: true, json: async () => ({ movies: [movie] }) }),
+    AbortController, TextDecoder, Blob, console, fetch: async () => ({ ok: true, json: async () => ({ allowed: true, country: "BD", movies: [movie] }) }),
     setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     innerWidth: 360, innerHeight: 800, matchMedia: () => ({ matches: true }), alert() {}
   });
@@ -263,7 +263,7 @@ test("ambient option is removed and portrait settings are a centred bottom sheet
   assert.match(css, /\.settings-panel-portrait\{[\s\S]*position:fixed!important;[\s\S]*left:50%!important;[\s\S]*bottom:/);
   assert.match(css, /max-height:min\(78dvh,calc\(100dvh/);
   const worker = readFileSync(new URL("../site/sw.js", import.meta.url), "utf8");
-  assert.match(worker, /cinema-watcher-shell-v20/);
+  assert.match(worker, /cinema-watcher-shell-v21/);
   assert.match(js, /updateViaCache: "none"/);
   assert.match(js, /registration\.update\(\)/);
 });

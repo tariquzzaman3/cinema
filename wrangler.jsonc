@@ -6,7 +6,7 @@
     "directory": "./site",
     "binding": "ASSETS",
     "html_handling": "none",
-    "run_worker_first": ["/api/*", "/archive-07-console*", "/data/movie-processing.json"]
+    "run_worker_first": true
   },
   "d1_databases": [
     {

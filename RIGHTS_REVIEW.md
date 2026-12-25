@@ -16,7 +16,7 @@ If the file cannot be lawfully accessed and inspected, leave its filename and ch
 
 Do not use the director's date of death as the automatic expiry test for the film itself. Bangladesh's Copyright Act 2023, section 23, gives films a term measured from the year of publication: 60 years from the beginning of the calendar year following publication. Under that calculation, during 2026 a film first published in 1965 or earlier may have completed the Bangladesh film term. See the [official section 23 text](https://bdlaws.minlaw.gov.bd/act-print-1452/section-print-52649.html).
 
-This date calculation is only a preliminary Bangladesh screen. It does not prove worldwide public-domain status, and it does not clear separately protected music, performances, restoration, subtitles, posters, or the particular copy. For a globally accessible service, verify the applicable rules and rights for the intended territories or obtain a licence that covers worldwide distribution.
+This date calculation is only a preliminary Bangladesh screen. It does not prove that a particular edition or file is clear, and it does not clear separately protected music, performances, restoration, subtitles, posters, or the particular copy. Cinema Watcher now accepts only distribution evidence that explicitly covers Bangladesh. The website uses Cloudflare's request geolocation to block non-Bangladesh visitor requests; this IP-based control can be bypassed or obscured by VPNs/proxies and does not create copyright permission. Do not publish a title unless the evidence covers the intended public distribution in Bangladesh and the exact media edition.
 
 ## 3. Clear the picture / original film rights
 
@@ -45,7 +45,7 @@ Posters, cover art, stills, subtitles, and promotional text can have separate ri
 
 ## 6. Record where distribution is allowed
 
-Set `distribution_scope` explicitly, for example `Bangladesh only` or `Worldwide`, and link evidence that supports that scope. If Cinema Watcher is publicly reachable worldwide, do not label a title worldwide-cleared unless the rights review actually covers the intended territories. If that cannot be established, keep it out of the public catalogue.
+For Cinema Watcher, set `distribution_scope` to exactly `Bangladesh only` and link evidence that supports that scope. The importer rejects other territory labels. Do not publish films whose evidence covers only another country, or whose territorial permission is unclear; keep them out of the public catalogue.
 
 Examples of why local checks matter:
 - Bangladesh's Copyright Act 2023 has separate terms for films (section 23) and sound recordings (section 24): [official law text](https://bdlaws.minlaw.gov.bd/act-print-1452/section-print-52649.html).
