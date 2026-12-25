@@ -36,6 +36,7 @@ SOURCE_ACCESS_STATUSES = {
 FIELDS = [
     "title",
     "year",
+    "language",
     "source_name",
     "source_url",
     "torrent_url",
