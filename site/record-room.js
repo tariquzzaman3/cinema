@@ -23,10 +23,18 @@ function renderMovieProcessing(){
   const c=card(m.title+" ("+(m.year||"year unknown")+")",(processingLabels[m.current_step]||m.current_step)+" · "+String(m.status||"pending").replaceAll("_"," ")+" · Updated "+new Date(m.updated_at).toLocaleString());
   const actions=document.createElement("div");actions.className="record-actions";
   const b=document.createElement("button");b.className="secondary small";b.textContent="View complete timeline";b.addEventListener("click",()=>loadMovieTimeline(m.id));actions.append(b);
-  if(m.source_type==="manual"&&m.status!=="published"&&m.status!=="removed"){
-   const publish=document.createElement("button");publish.className="primary small";publish.textContent="Reviewed & publish";publish.disabled=!m.publication_ready;publish.title=m.publication_ready?"Confirm your review and publish this movie.":"Complete the Film desk rights/source checklist before publishing.";
-   publish.addEventListener("click",async()=>{publish.disabled=true;try{await api("/movie-processing/"+encodeURIComponent(m.id)+"/review",{method:"POST",body:"{}"});status("Human review recorded. Movie published.");loadMovieProcessing();}catch(e){alert(e.message);publish.disabled=false;}});actions.append(publish);
-   if(!m.publication_ready){const hint=document.createElement("p");hint.className="muted";hint.textContent="Before this button is enabled: set Rights status to Cleared and provide HTTPS rights evidence, an HTTPS source page, distribution scope, and a valid magnet URI in Film desk.";c.append(hint);}
+  if(m.status!=="published"&&m.status!=="removed"&&m.status!=="rejected"){
+   const publish=document.createElement("button");publish.className="primary small";
+   if(m.source_type==="manual"){
+    publish.textContent="Reviewed & publish";publish.title="Record your review and publish after the required rights/source checks pass.";
+    publish.addEventListener("click",async()=>{publish.disabled=true;try{await api("/movie-processing/"+encodeURIComponent(m.id)+"/review",{method:"POST",body:"{}"});status("Human review recorded. Movie published.");loadMovieProcessing();}catch(e){alert(e.message);publish.disabled=false;}});
+    if(!m.publication_ready){const hint=document.createElement("p");hint.className="muted";hint.textContent="Publishing checks: Rights status must be Cleared, with HTTPS rights evidence and source links, a distribution scope, and a valid magnet URI. The button remains visible; clicking it will show any missing items.";c.append(hint);}
+   }else{
+    publish.textContent="Prepare for review";publish.title="This discovered/imported record needs Film desk source and rights details before it can be published.";
+    publish.addEventListener("click",()=>{activateTab("films");status("This is an automatically discovered/imported record. Add it in Film desk with its magnet URI, rights evidence, source URL and distribution scope before publishing.");});
+    const hint=document.createElement("p");hint.className="muted";hint.textContent="This record is "+m.source_type+". It cannot be published directly from discovery history. Use Film desk to enter its magnet URI and verify rights, source permission and territory.";c.append(hint);
+   }
+   actions.append(publish);
   }
   c.append(actions);
   const detail=document.createElement("div");detail.className="movie-timeline";detail.hidden=true;detail.id="timeline-"+m.id;c.append(detail);list.append(c);
