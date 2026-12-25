@@ -31,23 +31,6 @@ jobs:
         env:
           TZ: Asia/Dhaka
         run: python discover_films.py
-      - name: Record discovered movies for human review
-        env:
-          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          RUN_ID: ${{ github.run_id }}
-        run: |
-          python - <<'PY'
-          import json, os, urllib.request
-          queue=json.load(open("input/discovery-candidates.json",encoding="utf-8"))
-          for movie in queue.get("candidates",[]):
-              mid="discovery-"+str(movie.get("identifier") or "")[:80]
-              body=json.dumps({"id":mid,"title":movie.get("title"),"year":movie.get("year"),"source":"discovery","step":"rights_review","status":"needs_human_review","message":"Discovery metadata collected. Exact media, uploader authority, soundtrack, restoration, territory and source terms still require human review.","run_id":os.environ["RUN_ID"],"run_url":os.environ["RUN_URL"]}).encode()
-              req=urllib.request.Request("https://cinema.wacher.workers.dev/api/movie-processing-event",data=body,headers={"Authorization":"Bearer "+os.environ["ADMIN_PASSWORD"],"Content-Type":"application/json"},method="POST")
-              with urllib.request.urlopen(req,timeout=20) as response:
-                  if response.status != 200: raise RuntimeError("Could not save movie processing event")
-          print("Discovery candidates recorded; none were approved or published.")
-          PY
       - name: Save and publish the human-review queue safely
         id: save-review-queue
         run: |
@@ -72,24 +55,3 @@ jobs:
           done
           echo "Could not save discovery queue after five safe push attempts."
           exit 1
-      - name: Record discovery queue-save failure against affected movies
-        if: steps.save-review-queue.outcome == 'failure'
-        env:
-          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          RUN_ID: ${{ github.run_id }}
-        run: |
-          python - <<'PY'
-          import json, os, urllib.request
-          before=json.load(open("/tmp/discovery-candidates-before.json",encoding="utf-8"))
-          queue=json.load(open("input/discovery-candidates.json",encoding="utf-8"))
-          old={str(x.get("identifier") or "") for x in before.get("candidates",[])}
-          for movie in queue.get("candidates",[]):
-              identifier=str(movie.get("identifier") or "")
-              if identifier in old: continue
-              body=json.dumps({"id":"discovery-"+identifier[:80],"title":movie.get("title"),"year":movie.get("year"),"source":"discovery","step":"submission","status":"failed","message":"The discovery workflow found this candidate, but saving the review queue to GitHub failed. It remains unapproved; retry the discovery workflow to save it.","run_id":os.environ["RUN_ID"],"run_url":os.environ["RUN_URL"]}).encode()
-              req=urllib.request.Request("https://cinema.wacher.workers.dev/api/movie-processing-event",data=body,headers={"Authorization":"Bearer "+os.environ["ADMIN_PASSWORD"],"Content-Type":"application/json"},method="POST")
-              try:
-                  with urllib.request.urlopen(req,timeout=20) as response: pass
-              except Exception as error: print("Could not report candidate failure:",error)
-          PY
