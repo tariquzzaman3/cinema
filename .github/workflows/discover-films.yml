@@ -25,6 +25,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Snapshot existing discovery candidates
+        run: cp input/discovery-candidates.json /tmp/discovery-candidates-before.json
       - name: Discover one candidate (publication limit is separate)
         env:
           TZ: Asia/Dhaka
@@ -47,6 +49,7 @@ jobs:
           print("Discovery candidates recorded; none were approved or published.")
           PY
       - name: Save and publish the human-review queue safely
+        id: save-review-queue
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -70,7 +73,7 @@ jobs:
           echo "Could not save discovery queue after five safe push attempts."
           exit 1
       - name: Record discovery queue-save failure against affected movies
-        if: failure()
+        if: steps.save-review-queue.outcome == 'failure'
         env:
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -78,9 +81,13 @@ jobs:
         run: |
           python - <<'PY'
           import json, os, urllib.request
+          before=json.load(open("/tmp/discovery-candidates-before.json",encoding="utf-8"))
           queue=json.load(open("input/discovery-candidates.json",encoding="utf-8"))
+          old={str(x.get("identifier") or "") for x in before.get("candidates",[])}
           for movie in queue.get("candidates",[]):
-              body=json.dumps({"id":"discovery-"+str(movie.get("identifier") or ""),"title":movie.get("title"),"year":movie.get("year"),"source":"discovery","step":"submission","status":"failed","message":"The discovery workflow found this candidate, but saving the review queue to GitHub failed. It remains unapproved; retry the discovery workflow to save it.","run_id":os.environ["RUN_ID"],"run_url":os.environ["RUN_URL"]}).encode()
+              identifier=str(movie.get("identifier") or "")
+              if identifier in old: continue
+              body=json.dumps({"id":"discovery-"+identifier[:80],"title":movie.get("title"),"year":movie.get("year"),"source":"discovery","step":"submission","status":"failed","message":"The discovery workflow found this candidate, but saving the review queue to GitHub failed. It remains unapproved; retry the discovery workflow to save it.","run_id":os.environ["RUN_ID"],"run_url":os.environ["RUN_URL"]}).encode()
               req=urllib.request.Request("https://cinema.wacher.workers.dev/api/movie-processing-event",data=body,headers={"Authorization":"Bearer "+os.environ["SESSION_SECRET"],"Content-Type":"application/json"},method="POST")
               try:
                   with urllib.request.urlopen(req,timeout=20) as response: pass
