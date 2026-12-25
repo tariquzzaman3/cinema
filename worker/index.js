@@ -43,6 +43,11 @@ async function recordMovie(env,m){
   const now=new Date().toISOString();
   const old=await env.DB.prepare("SELECT current_step,status,title,year,source_type FROM movie_processing WHERE id=?").bind(id).first();
   await env.DB.prepare("INSERT INTO movie_processing(id,title,year,source_type,current_step,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,year=excluded.year,source_type=excluded.source_type,current_step=excluded.current_step,status=excluded.status,updated_at=excluded.updated_at").bind(id,title,year,source,step,state,now,now).run();
+  if(!old){
+    const firstLabel=source==="discovery"?"Discovered":"Submitted manually";
+    await env.DB.prepare("INSERT INTO movie_processing_events(id,movie_id,step_key,step_label,status,message,run_id,run_url,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,"submission",firstLabel,"success","A movie record was created in the processing ledger.",runId,runUrl,now).run();
+    await env.DB.prepare("INSERT INTO movie_processing_events(id,movie_id,step_key,step_label,status,message,run_id,run_url,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,"metadata","Metadata collected","success","Movie title and available year/source metadata were recorded.",runId,runUrl,now).run();
+  }
   if(!old || old.current_step!==step || old.status!==state || old.title!==title || old.year!==year){
     await env.DB.prepare("INSERT INTO movie_processing_events(id,movie_id,step_key,step_label,status,message,run_id,run_url,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,step,({submission:"Submitted / discovered",metadata:"Metadata collected",rights_review:"Rights verification",source_verification:"Source verification",human_approval:"Human approval",import_queue:"Import queue",catalogue_generation:"Catalogue generated",deployment:"Website deployment",publication_verification:"Publication verification"})[step]||step,state,message,runId,runUrl,now).run();
   }
