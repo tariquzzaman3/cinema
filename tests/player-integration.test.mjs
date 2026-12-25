@@ -119,7 +119,7 @@ function createHarness({ variants = false, subtitlePromise, delayedService, movi
     ...helpers, duration: helpers.formatDuration, WebTorrent, document, window, screen,
     navigator: { serviceWorker }, location: { search: "?test=sintel", protocol: "https:" },
     URL: mockURL, Option, HTMLMediaElement: { HAVE_METADATA: 1 },
-    AbortController, TextDecoder, Blob, console, fetch: async () => ({ ok: true, json: async () => ({ movies: [movie] }) }),
+    AbortController, TextDecoder, Blob, console, fetch: async () => ({ ok: true, json: async () => ({ allowed: true, country: "BD", movies: [movie] }) }),
     setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     innerWidth: 360, innerHeight: 800, matchMedia: () => ({ matches: true }), alert() {}
   });
