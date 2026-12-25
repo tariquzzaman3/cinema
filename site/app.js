@@ -1,8 +1,23 @@
 import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentStats, videoChoices } from "./player-utils.js";
 
-(() => {
+(async () => {
   "use strict";
   const $ = (id) => document.getElementById(id);
+  let territoryCheck = null;
+  try {
+    const response = await fetch("/api/territory", { cache: "no-store" });
+    if (response.ok) territoryCheck = await response.json();
+    else territoryCheck = { allowed: false, blocked: response.status === 451 };
+  } catch (_) {
+    territoryCheck = { allowed: false, unavailable: true };
+  }
+  if (territoryCheck?.allowed !== true) {
+    const message = territoryCheck?.blocked
+      ? "Access to the film library and streaming service is limited to visitors in Bangladesh."
+      : "Connect to the internet so Cinema Watcher can verify that the service is being accessed from Bangladesh.";
+    document.body.innerHTML = '<main style="min-height:100vh;display:grid;place-items:center;padding:28px;box-sizing:border-box;background:#090b10;color:#f4f6fb;font:16px system-ui;text-align:center"><section style="max-width:560px"><h1>Cinema Watcher is available only in Bangladesh</h1><p style="color:#9aa4b5;line-height:1.7">' + message + '</p></section></main>';
+    return;
+  }
   const video = $("video");
   const stage = $("videoStage");
   const controls = $("playerControls");
