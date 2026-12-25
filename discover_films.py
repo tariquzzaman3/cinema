@@ -23,6 +23,7 @@ QUEUE_DEFAULT = ROOT / "input" / "discovery-candidates.json"
 SEARCH_URL = "https://archive.org/advancedsearch.php"
 METADATA_URL = "https://archive.org/metadata/"
 MAX_PER_DAY = 2
+MAX_SEARCHES_PER_DAY = 2
 MAX_SEARCH_ROWS = 50
 MAX_METADATA_CHECKS = 30
 VIDEO_EXTENSIONS = {".mp4", ".webm", ".m4v", ".ogv", ".mov", ".mpeg", ".mpg", ".avi"}
@@ -82,11 +83,14 @@ def search_archive(cutoff, license_query, fetcher=fetch_json):
     return payload.get("response", {}).get("docs", [])
 
 
-def discover(as_of, state, queue, fetcher=fetch_json, sleeper=time.sleep, max_new=MAX_PER_DAY):
+def discover(as_of, state, queue, fetcher=fetch_json, sleeper=time.sleep, max_new=MAX_PER_DAY, max_searches=MAX_SEARCHES_PER_DAY):
     cutoff = bangladesh_publication_cutoff(as_of)
     daily_counts = state.setdefault("daily_counts", {})
     already_added = int(daily_counts.get(as_of.isoformat(), 0))
     max_new = max(0, int(max_new) - already_added)
+    daily_search_counts = state.setdefault("daily_search_counts", {})
+    searches_today = int(daily_search_counts.get(as_of.isoformat(), 0))
+    max_searches = max(0, int(max_searches))
     seen = set(state.get("seen_identifiers", []))
     queued = list(queue.get("candidates", []))
     queued_ids = {item.get("identifier") for item in queued}
@@ -94,8 +98,10 @@ def discover(as_of, state, queue, fetcher=fetch_json, sleeper=time.sleep, max_ne
     checked = 0
 
     for license_query in LICENSE_SEARCHES:
-        if len(found) >= max_new or checked >= MAX_METADATA_CHECKS:
+        if len(found) >= max_new or checked >= MAX_METADATA_CHECKS or searches_today >= max_searches:
             break
+        searches_today += 1
+        daily_search_counts[as_of.isoformat()] = searches_today
         try:
             docs = search_archive(cutoff, license_query, fetcher)
         except Exception as exc:
@@ -162,6 +168,8 @@ def discover(as_of, state, queue, fetcher=fetch_json, sleeper=time.sleep, max_ne
     state["last_run_date"] = as_of.isoformat()
     state["last_run_added"] = len(found)
     state["today_total_added"] = daily_counts[as_of.isoformat()]
+    state["today_searches"] = searches_today
+    state["daily_search_counts"] = {key:value for key,value in daily_search_counts.items() if key >= as_of.replace(day=1).isoformat()}
     return found
 
 
@@ -176,7 +184,8 @@ def main():
     queue = json.loads(args.queue.read_text("utf-8")) if args.queue.exists() else {"candidates": []}
     # The daily discovery cap is independent from the publication release cap.
     daily_limit = max(1, min(10, int(os.environ.get("MAX_DAILY_SEARCHES", str(MAX_PER_DAY)))))
-    found = discover(today, state, queue, max_new=daily_limit)
+    query_limit = max(1, min(10, int(os.environ.get("MAX_DAILY_SEARCH_QUERIES", str(MAX_SEARCHES_PER_DAY)))))
+    found = discover(today, state, queue, max_new=daily_limit, max_searches=query_limit)
     args.state.parent.mkdir(parents=True, exist_ok=True)
     args.queue.parent.mkdir(parents=True, exist_ok=True)
     args.state.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", "utf-8")
