@@ -176,7 +176,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
   let availableCategories = [];
   let availableTags = [];
   function renderCategoryFilters(categories) {
-    const wrap=$("categoryFilters");if(!wrap)return;availableCategories=[...new Set((categories||[]).filter(Boolean))];wrap.replaceChildren();
+    const wrap=$("categoryFilters");if(!wrap)return;availableCategories=[...new Set([...(categories||[]),...catalogueMovies.map(m=>m.category)].filter(Boolean))];wrap.replaceChildren();
     for(const name of ["all",...availableCategories]){const button=document.createElement("button");button.type="button";button.className="category-chip"+(name===selectedCategory?" active":"");button.dataset.category=name;button.textContent=name==="all"?"All films":name;button.addEventListener("click",()=>{selectedCategory=name;const select=$("categoryFilter");if(select)select.value=name;renderCategoryFilters(availableCategories);renderFilteredMovies();});wrap.append(button);}
     const categorySelect=$("categoryFilter");if(categorySelect){const current=categorySelect.value;categorySelect.replaceChildren(new Option("All categories","all"));availableCategories.forEach(x=>categorySelect.append(new Option(x,x)));categorySelect.value=availableCategories.includes(current)?current:"all";}
   }
@@ -206,7 +206,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
       try{
         renderCategoryFilters(availableCategories);refreshLibraryFilters();
         const settingsResponse=await fetch("/api/public-settings",{cache:"no-store"});
-        if(settingsResponse.ok){const settings=await settingsResponse.json();if(Array.isArray(settings.categories))renderCategoryFilters(settings.categories);availableTags=Array.isArray(settings.tags)?settings.tags:[];refreshLibraryFilters();featuredFilmIds=Array.isArray(settings.featuredFilmIds)?settings.featuredFilmIds:[];renderFeaturedMovies();renderFilteredMovies();}
+        if(settingsResponse.ok){const settings=await settingsResponse.json();if(Array.isArray(settings.categories))renderCategoryFilters([...settings.categories,...movies.map(m=>m.category)]);availableTags=Array.isArray(settings.tags)?settings.tags:[];refreshLibraryFilters();featuredFilmIds=Array.isArray(settings.featuredFilmIds)?settings.featuredFilmIds:[];renderFeaturedMovies();renderFilteredMovies();}
       }catch(filterError){console.warn("Movie filters could not be initialized",filterError);}
       if(!movies.length){$("movieGrid").innerHTML='<div class="empty-state">The catalogue is being prepared. Films appear here only after their distribution rights and exact files have been reviewed. No unverified movie is available to stream.</div>';}
     }catch(error){$("movieCount").textContent="Catalogue unavailable";$("movieGrid").innerHTML='<div class="empty-state">Could not load the movie catalogue. Check that <code>site/data/catalog.json</code> is published with the website.</div>';}
