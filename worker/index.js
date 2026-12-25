@@ -31,10 +31,72 @@ async function readCandidates(env){const a=await env.ASSETS.fetch(new Request(ne
 async function pipelineUpdate(req,env){if(!env.SESSION_SECRET||!safeEqual(req.headers.get("Authorization")||"","Bearer "+env.SESSION_SECRET))return json({ok:false},401);let b;try{b=await bodyJson(req,4000);}catch{return json({ok:false},400);}const status=["running","success","failed","cancelled","skipped"].includes(b.status)?b.status:"running";const runId=String(b.runId||"").slice(0,40),runUrl=String(b.runUrl||"").startsWith("https://github.com/")?String(b.runUrl).slice(0,500):"";await env.DB.prepare("INSERT INTO pipeline_status(id,status,step,message,run_id,run_url,updated_at) VALUES(1,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET status=excluded.status,step=excluded.step,message=excluded.message,run_id=excluded.run_id,run_url=excluded.run_url,updated_at=excluded.updated_at").bind(status,String(b.step||"Workflow").slice(0,100),String(b.message||"").slice(0,500),runId,runUrl,new Date().toISOString()).run();return json({ok:true});}
 async function readPipelineHistory(){const headers={accept:"application/vnd.github+json","user-agent":"Cinema-Watcher-Archive-07"};const runsResponse=await fetch("https://api.github.com/repos/tariquzzaman3/cinema/actions/workflows/467244487/runs?per_page=1",{headers,cf:{cacheTtl:300}});if(!runsResponse.ok)throw new Error("GitHub Actions history is unavailable ("+runsResponse.status+").");const runs=(await runsResponse.json()).workflow_runs||[],entries=[];for(const run of runs){const jobsResponse=await fetch("https://api.github.com/repos/tariquzzaman3/cinema/actions/runs/"+run.id+"/jobs?per_page=10",{headers,cf:{cacheTtl:120}});if(!jobsResponse.ok)continue;const jobs=(await jobsResponse.json()).jobs||[];for(const job of jobs)for(const step of job.steps||[])entries.push({id:String(run.id)+"-"+String(job.id)+"-"+String(step.number),workflow:run.name||"Publishing workflow",step:step.name||job.name,status:step.conclusion||step.status||run.status,message:"Job: "+job.name+". Workflow result: "+(run.conclusion||run.status)+".",run_id:String(run.id),run_url:String(run.html_url||""),created_at:step.completed_at||step.started_at||run.updated_at||run.created_at});}entries.sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0));return entries.slice(0,10);}
 
+
+const PROCESS_STEPS = ["submission","metadata","rights_review","source_verification","human_approval","import_queue","catalogue_generation","deployment","publication_verification"];
+async function recordMovie(env,m){
+  const id=String(m.id||"").slice(0,100),title=String(m.title||"Untitled movie").slice(0,200);
+  if(!id)return;
+  const year=String(m.year||"").slice(0,4),source=String(m.source||"manual");
+  const step=String(m.step||"submission"),state=String(m.state||"pending");
+  const message=String(m.message||"").slice(0,1000),runId=String(m.run_id||"").slice(0,40);
+  const runUrl=String(m.run_url||"").startsWith("https://github.com/")?String(m.run_url).slice(0,500):"";
+  const now=new Date().toISOString();
+  const old=await env.DB.prepare("SELECT current_step,status,title,year,source_type FROM movie_processing WHERE id=?").bind(id).first();
+  await env.DB.prepare("INSERT INTO movie_processing(id,title,year,source_type,current_step,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,year=excluded.year,source_type=excluded.source_type,current_step=excluded.current_step,status=excluded.status,updated_at=excluded.updated_at").bind(id,title,year,source,step,state,now,now).run();
+  if(!old || old.current_step!==step || old.status!==state || old.title!==title || old.year!==year){
+    await env.DB.prepare("INSERT INTO movie_processing_events(id,movie_id,step_key,step_label,status,message,run_id,run_url,created_at) VALUES(?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),id,step,({submission:"Submitted / discovered",metadata:"Metadata collected",rights_review:"Rights verification",source_verification:"Source verification",human_approval:"Human approval",import_queue:"Import queue",catalogue_generation:"Catalogue generated",deployment:"Website deployment",publication_verification:"Publication verification"})[step]||step,state,message,runId,runUrl,now).run();
+  }
+}
+async function syncMovieProcessing(env){
+  const candidates=await readCandidates(env);
+  for(const c of candidates){
+    const id="discovery-"+String(c.identifier||await sha256([c.title,c.year,c.source_url].join("|"))).slice(0,80);
+    await recordMovie(env,{id,title:c.title,year:c.year,source:"discovery",step:"rights_review",state:"needs_human_review",message:"Discovered candidate. Metadata is available, but uploader licence and age are not proof of rights. Exact edition, soundtrack, restoration, source permission and territory require human review."});
+  }
+  const [manual,waiting,catalog]=await Promise.all([
+    env.DB.prepare("SELECT id,title,year,status,rights_status,rights_evidence_url,source_url,distribution_scope FROM admin_films ORDER BY created_at DESC").all(),
+    readImported(env,"/data/waiting.json"),readImported(env,"/data/catalog.json")
+  ]);
+  for(const f of manual.results||[]){
+    let step="rights_review",state="needs_human_review",message="Manual submission saved. Rights and exact media have not been verified.";
+    if(f.status==="published"){step="publication_verification";state="published";message="Published status is recorded for this manually managed film.";}
+    else if(f.status==="removed"||f.status==="hidden"||f.status==="unpublished"){step="human_approval";state=f.status;message="Catalogue moderation status: "+f.status+".";}
+    else if(f.rights_status==="rejected"){step="rights_review";state="rejected";message="Rights review rejected this candidate.";}
+    else if(f.rights_status==="cleared"){step="human_approval";state="needs_human_review";message="Rights marked cleared. Separate human publication approval and exact source checks remain required.";}
+    await recordMovie(env,{id:"manual-"+f.id,title:f.title,year:f.year,source:"manual",step,state,message});
+  }
+  const mods=await env.DB.prepare("SELECT movie_id,status FROM waiting_moderation").all(),modMap=new Map((mods.results||[]).map(x=>[x.movie_id,x.status]));
+  const seen=new Set();
+  for(const m of [...waiting,...catalog]){
+    const id=await importedId(m);if(seen.has(id))continue;seen.add(id);
+    const isPublic=catalog.some(x=>x.title===m.title&&String(x.year||"")===String(m.year||""));
+    const moderation=modMap.get(id);
+    let step="import_queue",state="pending",message="Rights-cleared import is waiting for its scheduled release.";
+    if(isPublic && moderation!=="hidden" && moderation!=="unpublished" && moderation!=="removed"){step="publication_verification";state="published";message="Verified: this movie is present in the public catalogue.";}
+    else if(moderation && moderation!=="waiting"){step="human_approval";state=moderation;message="Import queue moderation status: "+moderation+".";}
+    else if(isPublic){step="publication_verification";state="published";message="Verified: this movie is present in the public catalogue.";}
+    await recordMovie(env,{id,title:m.title,year:m.year,source:"imported",step,state,message});
+  }
+}
+
 async function adminApi(req,env,url){const p=url.pathname.slice(API.length)||"/";if(p==="/login"&&req.method==="POST")return adminLogin(req,env);if(p==="/verify"&&req.method==="POST")return adminVerify(req,env);if(p==="/logout"&&req.method==="POST"){if(!originAllowed(req))return json({ok:false},403);const t=cookie(req);if(t)await env.DB.prepare("DELETE FROM admin_sessions WHERE token_hash=?").bind(await sha256(t)).run();return json({ok:true},200,{"set-cookie":"cw_admin=; HttpOnly; Secure; SameSite=Strict; Path="+API+"; Max-Age=0"});}if(!await authorized(req,env))return json({ok:false,error:"Please sign in again."},401);
 if(p==="/messages"&&req.method==="GET"){const r=await env.DB.prepare("SELECT id,name,email,message,status,created_at FROM contact_messages ORDER BY created_at DESC LIMIT 200").all();return json({ok:true,messages:r.results||[]});}
 const mm=p.match(/^\/messages\/([0-9a-f-]{36})$/i);if(mm&&req.method==="PATCH"){if(!originAllowed(req))return json({ok:false},403);let b;try{b=await bodyJson(req,1000);}catch{return json({ok:false},400);}if(!["new","read","replied","archived"].includes(b.status))return json({ok:false,error:"Invalid status"},400);await env.DB.prepare("UPDATE contact_messages SET status=?,updated_at=? WHERE id=?").bind(b.status,new Date().toISOString(),mm[1]).run();return json({ok:true});}if(mm&&req.method==="DELETE"){if(!originAllowed(req))return json({ok:false},403);await env.DB.prepare("DELETE FROM contact_messages WHERE id=?").bind(mm[1]).run();return json({ok:true});}
 if(p==="/candidates"&&req.method==="GET")return json({ok:true,candidates:await readCandidates(env)});
+if(p==="/movie-processing"&&req.method==="GET"){
+  try{
+    await syncMovieProcessing(env);
+    const rows=await env.DB.prepare("SELECT id,title,year,source_type,current_step,status,created_at,updated_at FROM movie_processing ORDER BY updated_at DESC").all();
+    return json({ok:true,movies:rows.results||[]});
+  }catch(e){console.error("Movie processing sync failed",e);return json({ok:false,error:"Movie processing history is temporarily unavailable."},500);}
+}
+const pm=p.match(/^\/movie-processing\/([a-zA-Z0-9_-]{1,100})$/);
+if(pm&&req.method==="GET"){
+  const movie=await env.DB.prepare("SELECT id,title,year,source_type,current_step,status,created_at,updated_at FROM movie_processing WHERE id=?").bind(pm[1]).first();
+  if(!movie)return json({ok:false,error:"Movie record not found."},404);
+  const events=await env.DB.prepare("SELECT step_key,step_label,status,message,run_id,run_url,created_at FROM movie_processing_events WHERE movie_id=? ORDER BY created_at ASC").bind(pm[1]).all();
+  return json({ok:true,movie,events:events.results||[]});
+}
 if(p==="/pipeline-history"&&req.method==="GET"){try{return json({ok:true,history:await readPipelineHistory()});}catch(e){console.error("GitHub workflow history lookup failed",e);return json({ok:false,error:"Publishing history is temporarily unavailable."},502);}}
 if(p==="/waiting"&&req.method==="GET"){const [waiting,catalog,mods]=await Promise.all([readImported(env,"/data/waiting.json"),readImported(env,"/data/catalog.json"),env.DB.prepare("SELECT movie_id,status,note,updated_at FROM waiting_moderation").all()]);const map=new Map((mods.results||[]).map(x=>[x.movie_id,x])),seen=new Set(),rows=[];for(const m of [...waiting,...catalog]){const id=await importedId(m);if(seen.has(id))continue;seen.add(id);const mod=map.get(id);rows.push({...m,id,catalogue_status:catalog.some(x=>x.title===m.title&&x.year===m.year),moderation_status:mod?.status||(catalog.includes(m)?"published":"waiting"),moderation_note:mod?.note||""});}return json({ok:true,movies:rows});}
 const wm=p.match(/^\/waiting\/([a-z0-9-]{8,80})$/i);if(wm&&req.method==="PATCH"){if(!originAllowed(req))return json({ok:false},403);let b;try{b=await bodyJson(req,1500);}catch{return json({ok:false},400);}if(!["waiting","hidden","unpublished","removed"].includes(b.status))return json({ok:false,error:"Invalid moderation status"},400);const previous=await env.DB.prepare("SELECT status FROM waiting_moderation WHERE movie_id=?").bind(wm[1]).first();if(b.status==="waiting"){await env.DB.prepare("DELETE FROM waiting_moderation WHERE movie_id=?").bind(wm[1]).run();}else{await env.DB.prepare("INSERT INTO waiting_moderation(movie_id,status,note,updated_at) VALUES(?,?,?,?) ON CONFLICT(movie_id) DO UPDATE SET status=excluded.status,note=excluded.note,updated_at=excluded.updated_at").bind(wm[1],b.status,String(b.note||"").slice(0,500),new Date().toISOString()).run();}await env.DB.prepare("INSERT INTO film_history(id,movie_id,movie_title,source,action,previous_status,new_status,note,created_at) VALUES(?,?,?,'imported','moderation',?,?,?,?)").bind(crypto.randomUUID(),wm[1],String(b.title||wm[1]).slice(0,200),previous?.status||"visible",b.status,String(b.note||"").slice(0,500),new Date().toISOString()).run();return json({ok:true,status:b.status});}
