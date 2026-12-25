@@ -87,7 +87,7 @@ async function syncMovieProcessing(env){
 
 
 async function processingEvent(req,env){
-  if(!env.SESSION_SECRET||!safeEqual(req.headers.get("Authorization")||"","Bearer "+env.SESSION_SECRET))return json({ok:false},401);
+  if(!env.ADMIN_PASSWORD||!safeEqual(req.headers.get("Authorization")||"","Bearer "+env.ADMIN_PASSWORD))return json({ok:false},401);
   let b;try{b=await bodyJson(req,5000);}catch{return json({ok:false,error:"Invalid event."},400);}
   const allowedSteps=["submission","metadata","rights_review","source_verification","human_approval","import_queue","catalogue_generation","deployment","publication_verification"];
   const allowedStates=["pending","running","success","failed","needs_human_review","published","rejected","hidden","unpublished","removed"];
