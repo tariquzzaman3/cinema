@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b10">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Contact Cinema Watcher</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:28px 16px;display:grid;place-items:center;background:#090b10;color:#f4f6fb;font:16px system-ui,sans-serif}
+    main{width:min(540px,100%);padding:26px;border:1px solid #272e3b;border-radius:16px;background:#121620}
+    .eyebrow{color:#b7f36b;font-size:11px;font-weight:700;letter-spacing:2px}
+    h1{margin:8px 0 10px;font-size:30px}
+    .intro{color:#aab5c6;font-size:14px;line-height:1.7}
+    form{display:grid;gap:14px;margin-top:22px}
+    label{display:grid;gap:7px;color:#c5ccda;font-size:13px}
+    input,textarea{width:100%;padding:12px;border:1px solid #3a4557;border-radius:8px;background:#0d121b;color:#fff;font:inherit}
+    textarea{min-height:145px;resize:vertical}
+    button,a.button{display:inline-block;border:0;border-radius:999px;padding:12px 20px;background:#b7f36b;color:#10150c;font:inherit;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}
+    #status{min-height:20px;color:#b7f36b;font-size:13px}
+    .back{margin-top:18px;color:#b7f36b;text-decoration:none;font-size:14px}
+    .trap{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">CINEMA WATCHER · CONTACT</p>
+    <h1>Contact us</h1>
+    <p class="intro">This contact page is available worldwide, including to visitors who cannot access the Bangladesh-only movie library. Tell us about a problem, share feedback or suggestions, ask a question, or report a copyright concern. For a copyright report, include the film title, the exact page or file URL, why you believe the content should be reviewed, and any supporting rights information.</p>
+    <form id="contactForm">
+      <label>Your name<input name="name" autocomplete="name" maxlength="100" required></label>
+      <label>Your email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <label>Message<textarea name="message" maxlength="5000" required placeholder="Describe your issue or copyright concern."></textarea></label>
+      <label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+      <p id="status" role="status" aria-live="polite"></p>
+      <button id="send" type="submit">Send message</button>
+    </form>
+    <a class="back" href="/">Back to Cinema Watcher</a>
+  </main>
+  <script>
+    const form=document.getElementById("contactForm");
+    const status=document.getElementById("status");
+    const send=document.getElementById("send");
+    form.addEventListener("submit",async event=>{
+      event.preventDefault();
+      send.disabled=true;
+      status.textContent="Sending your message…";
+      const values=new FormData(form);
+      try{
+        const response=await fetch("/api/contact",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:values.get("name"),email:values.get("email"),message:values.get("message"),website:values.get("website")})});
+        const result=await response.json().catch(()=>({}));
+        if(!response.ok||!result.ok)throw new Error(result.error||"Could not send your message.");
+        status.textContent="Thank you. Your message has been received.";
+        form.reset();
+      }catch(error){
+        status.textContent=error.message||"Please try again later.";
+      }finally{
+        send.disabled=false;
+      }
+    });
+  </script>
+</body>
+</html>
