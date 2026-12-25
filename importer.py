@@ -113,8 +113,8 @@ def main():
 
             if not row["audio_track_description"]:
                 reasons.append("Missing audio track description")
-            if not row["distribution_scope"]:
-                reasons.append("Missing distribution scope (for example, Bangladesh only or worldwide)")
+            if row["distribution_scope"].strip().casefold() != "bangladesh only":
+                reasons.append("Distribution scope must be exactly 'Bangladesh only' for this project")
             if not row["distribution_rights_evidence_url"]:
                 reasons.append("Missing evidence for the distribution scope")
             if not row["source_url"]:
