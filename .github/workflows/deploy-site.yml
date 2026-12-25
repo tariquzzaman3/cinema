@@ -1,19 +1,12 @@
-name: Publish Cinema Watcher website
+name: Retire public GitHub Pages mirror
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
-      - "site/**"
-      - "input/movies.csv"
-      - "importer.py"
-      - "tests/player-*.test.mjs"
       - ".github/workflows/deploy-site.yml"
+      - "pages-blocked/**"
   workflow_dispatch:
-  schedule:
-    # 08:15 Bangladesh time (UTC+6), to publish scheduled rights-cleared films.
-    - cron: "15 2 * * *"
 
 permissions:
   contents: read
@@ -26,60 +19,22 @@ concurrency:
 
 jobs:
   build:
-    outputs:
-      automation_enabled: ${{ steps.catalogue-settings.outputs.automation_enabled }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: Validate player and run regression tests
-        run: |
-          node --check site/app.js
-          node --check site/player-utils.js
-          node --check site/sw.js
-          node --check site/record-room.js
-          node --check worker/index.js
-          node --test tests/player-*.test.mjs
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Read catalogue publication settings
-        id: catalogue-settings
-        run: |
-          settings="$(curl -fsS https://cinema.wacher.workers.dev/api/public-settings || echo '{"dailyLimit":2,"automationEnabled":true}')"
-          limit="$(printf '%s' "$settings" | python -c 'import json,sys; print(max(1,min(10,int(json.load(sys.stdin).get("dailyLimit",2)))))')"
-          enabled="$(printf '%s' "$settings" | python -c 'import json,sys; print("true" if json.load(sys.stdin).get("automationEnabled", True) else "false")')"
-          echo "daily_limit=$limit" >> "$GITHUB_OUTPUT"
-          echo "automation_enabled=$enabled" >> "$GITHUB_OUTPUT"
-      - name: Build rights-cleared catalogue
-        if: ${{ github.event_name != 'schedule' || steps.catalogue-settings.outputs.automation_enabled == 'true' }}
-        env:
-          TZ: Asia/Dhaka
-          MAX_DAILY_RELEASES: ${{ steps.catalogue-settings.outputs.daily_limit }}
-        run: |
-          python importer.py
-          cp output/catalog.json site/data/catalog.json
-          cp output/waiting.json site/data/waiting.json
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-      - name: Upload website
+      - name: Upload retired-site notice
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: pages-blocked
 
   deploy:
-    if: ${{ github.event_name != 'schedule' || needs.build.outputs.automation_enabled == 'true' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
     steps:
-      - name: Deploy website
+      - name: Replace the public mirror with a retirement notice
         id: deployment
         uses: actions/deploy-pages@v4
