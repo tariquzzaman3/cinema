@@ -31,6 +31,8 @@ class ArchiveWorkflowRegressionTests(unittest.TestCase):
         self.assertIn('const BANGLADESH_COUNTRY = "BD";', worker)
         self.assertIn("req.cf?.country", worker)
         self.assertIn("territoryBlocked(req,url)", worker)
+        self.assertIn('path==="/api/movie-processing-event"', worker)
+        self.assertIn('path==="/api/pipeline-status"', worker)
         self.assertIn("status:451", worker)
         self.assertIn('url.pathname==="/api/territory"', worker)
         self.assertIn('distribution scope must be Bangladesh only', worker)
