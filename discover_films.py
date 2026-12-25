@@ -8,6 +8,7 @@ source access, and exact file before adding it to movies.csv.
 """
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -83,6 +84,9 @@ def search_archive(cutoff, license_query, fetcher=fetch_json):
 
 def discover(as_of, state, queue, fetcher=fetch_json, sleeper=time.sleep, max_new=MAX_PER_DAY):
     cutoff = bangladesh_publication_cutoff(as_of)
+    daily_counts = state.setdefault("daily_counts", {})
+    already_added = int(daily_counts.get(as_of.isoformat(), 0))
+    max_new = max(0, int(max_new) - already_added)
     seen = set(state.get("seen_identifiers", []))
     queued = list(queue.get("candidates", []))
     queued_ids = {item.get("identifier") for item in queued}
@@ -153,8 +157,11 @@ def discover(as_of, state, queue, fetcher=fetch_json, sleeper=time.sleep, max_ne
 
     queue["candidates"] = (queued + found)[-500:]
     state["seen_identifiers"] = sorted(seen)
+    daily_counts[as_of.isoformat()] = already_added + len(found)
+    state["daily_counts"] = {key:value for key,value in daily_counts.items() if key >= as_of.replace(day=1).isoformat()}
     state["last_run_date"] = as_of.isoformat()
     state["last_run_added"] = len(found)
+    state["today_total_added"] = daily_counts[as_of.isoformat()]
     return found
 
 
@@ -167,9 +174,9 @@ def main():
     today = date.fromisoformat(args.today) if args.today else date.today()
     state = json.loads(args.state.read_text("utf-8")) if args.state.exists() else {"seen_identifiers": []}
     queue = json.loads(args.queue.read_text("utf-8")) if args.queue.exists() else {"candidates": []}
-    # Discovery runs every eight hours. Keep finding candidates independently
-    # of the separate two-films-per-day publication limit.
-    found = discover(today, state, queue, max_new=1)
+    # The daily discovery cap is independent from the publication release cap.
+    daily_limit = max(1, min(10, int(os.environ.get("MAX_DAILY_SEARCHES", str(MAX_PER_DAY)))))
+    found = discover(today, state, queue, max_new=daily_limit)
     args.state.parent.mkdir(parents=True, exist_ok=True)
     args.queue.parent.mkdir(parents=True, exist_ok=True)
     args.state.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", "utf-8")
