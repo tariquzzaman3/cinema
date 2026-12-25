@@ -26,7 +26,7 @@ def valid_row(title, release_date):
         "audio_rights_evidence_url": "https://example.org/file-inspection",
         "restoration_rights_status": "not_applicable",
         "restoration_rights_evidence_url": "https://example.org/edition-evidence",
-        "distribution_scope": "Worldwide",
+        "distribution_scope": "Bangladesh only",
         "distribution_rights_evidence_url": "https://example.org/distribution",
         "source_access_status": "manual_only",
         "source_access_evidence_url": "https://example.org/terms",
@@ -65,6 +65,15 @@ class ImporterReleaseTests(unittest.TestCase):
         self.assertEqual(approved, [])
         self.assertEqual(catalogue, [])
         self.assertIn("Missing release_date", review[0]["review_reasons"])
+
+    def test_worldwide_distribution_scope_is_rejected(self):
+        row = valid_row("Worldwide film", "2999-01-01")
+        row["distribution_scope"] = "Worldwide"
+        approved, catalogue, waiting, review = self.run_import([row])
+        self.assertEqual(approved, [])
+        self.assertEqual(catalogue, [])
+        self.assertEqual(waiting, [])
+        self.assertIn("exactly 'Bangladesh only'", review[0]["review_reasons"])
 
     def test_future_release_is_approved_but_not_public_yet(self):
         row = valid_row("Future film", "2999-01-01")
