@@ -27,22 +27,25 @@ jobs:
           python-version: "3.12"
       - name: Snapshot existing discovery candidates
         run: cp input/discovery-candidates.json /tmp/discovery-candidates-before.json
-      - name: Read daily discovery setting
+      - name: Read daily discovery settings
         id: discovery-settings
         run: |
           python - <<'PY'
           import json, os, urllib.request
           with urllib.request.urlopen("https://cinema.wacher.workers.dev/api/public-settings", timeout=20) as response:
               settings=json.load(response)
-          limit=max(1,min(10,int(settings.get("dailySearchLimit",2))))
+          candidate_limit=max(1,min(10,int(settings.get("dailySearchLimit",2))))
+          query_limit=max(1,min(10,int(settings.get("dailyQueryLimit",2))))
           with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as output:
-              output.write(f"daily_search_limit={limit}\n")
-          print(f"Daily discovery limit: {limit}")
+              output.write(f"daily_search_limit={candidate_limit}\n")
+              output.write(f"daily_query_limit={query_limit}\n")
+          print(f"Daily candidate limit: {candidate_limit}; archive search-query limit: {query_limit}")
           PY
-      - name: Discover candidates within the daily limit
+      - name: Discover candidates within the daily limits
         env:
           TZ: Asia/Dhaka
           MAX_DAILY_SEARCHES: ${{ steps.discovery-settings.outputs.daily_search_limit }}
+          MAX_DAILY_SEARCH_QUERIES: ${{ steps.discovery-settings.outputs.daily_query_limit }}
         run: python discover_films.py
       - name: Save and publish the human-review queue safely
         id: save-review-queue
