@@ -56,6 +56,10 @@ async function recordMovie(env,m){
   }
 }
 async function syncMovieProcessing(env){
+  const processingAsset=await env.ASSETS.fetch(new Request(new URL("/data/movie-processing.json","https://assets.invalid")));
+  let trackedMovies=[];if(processingAsset.ok){const payload=await processingAsset.json();trackedMovies=Array.isArray(payload.movies)?payload.movies:[];}
+  const trackedMap=new Map();
+  for(const movie of trackedMovies){await recordMovie(env,movie);trackedMap.set(String(movie.id),movie);}
   const candidates=await readCandidates(env);
   for(const c of candidates){
     const id="discovery-"+String(c.identifier||await sha256([c.title,c.year,c.source_url].join("|"))).slice(0,80);
@@ -84,7 +88,7 @@ async function syncMovieProcessing(env){
     if(isPublic && moderation!=="hidden" && moderation!=="unpublished" && moderation!=="removed"){step="publication_verification";state="published";message="Verified: this movie is present in the public catalogue.";}
     else if(moderation && moderation!=="waiting"){step="human_approval";state=moderation;message="Import queue moderation status: "+moderation+".";}
     else if(isPublic){step="publication_verification";state="published";message="Verified: this movie is present in the public catalogue.";}
-    await recordMovie(env,{id,title:m.title,year:m.year,source:"imported",step,state,message});
+    const tracked=trackedMap.get(id);await recordMovie(env,{id,title:m.title,year:m.year,source:"imported",step,state,message,run_id:tracked?.run_id,run_url:tracked?.run_url});
   }
 }
 
