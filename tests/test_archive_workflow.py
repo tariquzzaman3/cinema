@@ -26,6 +26,25 @@ class ArchiveWorkflowRegressionTests(unittest.TestCase):
         self.assertIn("CREATE TABLE IF NOT EXISTS movie_processing", migration)
         self.assertIn("CREATE TABLE IF NOT EXISTS movie_processing_events", migration)
 
+    def test_bangladesh_only_geo_gate_and_support_contact(self):
+        worker = self.read("worker/index.js")
+        self.assertIn('const BANGLADESH_COUNTRY = "BD";', worker)
+        self.assertIn("req.cf?.country", worker)
+        self.assertIn("territoryBlocked(req,url)", worker)
+        self.assertIn("status:451", worker)
+        self.assertIn('url.pathname==="/api/territory"', worker)
+        self.assertIn('distribution scope must be Bangladesh only', worker)
+        self.assertIn('toLowerCase()==="bangladesh only"', worker)
+        config = self.read("wrangler.jsonc")
+        self.assertIn('"run_worker_first": true', config)
+        html = self.read("site/index.html")
+        self.assertIn('https://www.supportkori.com/tariquzzaman', html)
+        self.assertIn("copyright concern", html)
+        self.assertIn("Bangladesh only", html)
+        pages_workflow = self.read(".github/workflows/deploy-site.yml")
+        self.assertIn("pages-blocked", pages_workflow)
+        self.assertIn("Retire public GitHub Pages mirror", pages_workflow)
+
     def test_candidate_review_is_separate_from_public_importer(self):
         worker = self.read("worker/index.js")
         self.assertIn('p==="/candidates"', worker)
