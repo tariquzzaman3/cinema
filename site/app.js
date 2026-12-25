@@ -161,7 +161,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     const title = document.createElement("h3");
     title.textContent = safeText(movie.title);
     const meta = document.createElement("p");
-    meta.textContent = [movie.year, movie.license].filter(Boolean).join(" · ");
+    meta.textContent = [movie.year, movie.language, movie.category, movie.license].filter(Boolean).join(" · ");
     const button = document.createElement("button");
     button.className = "watch-button";
     button.textContent = "Watch movie";
@@ -177,7 +177,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
   let availableTags = [];
   function renderCategoryFilters(categories) {
     const wrap=$("categoryFilters");if(!wrap)return;availableCategories=[...new Set((categories||[]).filter(Boolean))];wrap.replaceChildren();
-    for(const name of ["all",...availableCategories]){const button=document.createElement("button");button.type="button";button.className="category-chip"+(name===selectedCategory?" active":"");button.dataset.category=name;button.textContent=name==="all"?"All films":name;button.addEventListener("click",()=>{selectedCategory=name;renderCategoryFilters(availableCategories);renderFilteredMovies();});wrap.append(button);}
+    for(const name of ["all",...availableCategories]){const button=document.createElement("button");button.type="button";button.className="category-chip"+(name===selectedCategory?" active":"");button.dataset.category=name;button.textContent=name==="all"?"All films":name;button.addEventListener("click",()=>{selectedCategory=name;const select=$("categoryFilter");if(select)select.value=name;renderCategoryFilters(availableCategories);renderFilteredMovies();});wrap.append(button);}
     const categorySelect=$("categoryFilter");if(categorySelect){const current=categorySelect.value;categorySelect.replaceChildren(new Option("All categories","all"));availableCategories.forEach(x=>categorySelect.add(new Option(x,x)));categorySelect.value=availableCategories.includes(current)?current:"all";}
   }
   function fillFilter(id,values,firstLabel){const select=$(id);if(!select)return;const old=select.value;select.replaceChildren(new Option(firstLabel,"all"));[...new Set(values.filter(Boolean).map(String))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).forEach(value=>select.add(new Option(value,value)));select.value=[...select.options].some(o=>o.value===old)?old:"all";}
@@ -196,7 +196,7 @@ import { formatDuration as duration, subtitleToVtt, subtitleLanguage, torrentSta
     });
     const grid=$("movieGrid");if(!grid)return;grid.replaceChildren();rows.forEach(movie=>addMovieCard(movie));if(!rows.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="No films match these search filters.";grid.append(empty);}const count=$("movieCount");if(count)count.textContent=rows.length+(rows.length===1?" film":" films");
   }
-  function setupLibraryFilters(){const search=$("movieSearch"),button=$("movieSearchButton");if(button)button.addEventListener("click",renderFilteredMovies);if(search)search.addEventListener("keydown",event=>{if(event.key==="Enter")renderFilteredMovies();});["yearFilter","languageFilter","tagFilter","categoryFilter"].forEach(id=>$(id)?.addEventListener("change",renderFilteredMovies));}
+  function setupLibraryFilters(){const search=$("movieSearch"),button=$("movieSearchButton");if(button)button.addEventListener("click",renderFilteredMovies);if(search)search.addEventListener("keydown",event=>{if(event.key==="Enter")renderFilteredMovies();});["yearFilter","languageFilter","tagFilter"].forEach(id=>$(id)?.addEventListener("change",renderFilteredMovies));$("categoryFilter")?.addEventListener("change",event=>{selectedCategory=event.target.value;renderCategoryFilters(availableCategories);renderFilteredMovies();});}
   async function loadCatalogue() {
     try {
       const response=await fetch("/api/catalog",{cache:"no-store"});if(!response.ok)throw new Error("Catalogue file not found");
