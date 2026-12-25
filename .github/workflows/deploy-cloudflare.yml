@@ -73,6 +73,46 @@ jobs:
           python importer.py
           cp output/catalog.json site/data/catalog.json
           cp output/waiting.json site/data/waiting.json
+      - name: Record per-movie import and rights results
+        id: movie-processing-import
+        if: steps.build-catalogue.outcome == 'success'
+        env:
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import csv, hashlib, json, os, urllib.request
+          from pathlib import Path
+          root=Path(".")
+          with (root/"input/movies.csv").open(encoding="utf-8-sig",newline="") as f:
+              rows=list(csv.DictReader(f))
+          review=list(csv.DictReader((root/"output/review.csv").open(encoding="utf-8",newline="")))
+          approved=json.loads((root/"output/approved.json").read_text(encoding="utf-8"))
+          catalog=json.loads((root/"output/catalog.json").read_text(encoding="utf-8")).get("movies",[])
+          def key(r):
+              raw="|".join([r.get("title",""),r.get("year",""),r.get("magnet_uri") or r.get("torrent_url") or "",r.get("source_url","")])
+              return "import-"+hashlib.sha256(raw.encode()).hexdigest()[:32]
+          review_keys={key(x):x for x in review}
+          approved_keys={key(x):x for x in approved}
+          catalog_keys={key(x):x for x in catalog}
+          for row in rows:
+              if not row.get("title","").strip(): continue
+              mid=key(row)
+              if mid in review_keys:
+                  stage,state,msg="rights_review","needs_human_review",review_keys[mid].get("review_reasons","Rights checks are incomplete.")
+              elif mid in catalog_keys:
+                  stage,state,msg="catalogue_generation","success","Rights checks passed and the movie was included in the generated public catalogue. Deployment verification is still pending."
+              elif mid in approved_keys:
+                  stage,state,msg="import_queue","pending","Rights checks passed. The movie is waiting for its scheduled release."
+              else:
+                  stage,state,msg="rights_review","needs_human_review","No verified approval record was generated."
+              body=json.dumps({"id":mid,"title":row.get("title"),"year":row.get("year"),"source":"imported","step":stage,"status":state,"message":msg,"run_id":os.environ["RUN_ID"],"run_url":os.environ["RUN_URL"]}).encode()
+              req=urllib.request.Request("https://cinema.wacher.workers.dev/api/movie-processing-event",data=body,headers={"Authorization":"Bearer "+os.environ["SESSION_SECRET"],"Content-Type":"application/json"},method="POST")
+              with urllib.request.urlopen(req,timeout=20) as response:
+                  if response.status != 200: raise RuntimeError("Processing event rejected")
+          print("Recorded processing status for each movie in input/movies.csv.")
+          PY
 
       - name: Apply pending D1 database migrations
         id: migrate-db
@@ -128,3 +168,25 @@ jobs:
           echo "Public settings HTTP status: $settings_status"
           if [ "$settings_status" != "200" ]; then cat /tmp/cinema-settings.json; exit 1; fi
           python -m json.tool /tmp/cinema-settings.json > /dev/null
+      - name: Record verified public movie publications
+        if: steps.smoke-test.outcome == 'success'
+        env:
+          SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, urllib.request
+          request=urllib.request.Request("https://cinema.wacher.workers.dev/api/catalog",headers={"Accept":"application/json"})
+          with urllib.request.urlopen(request,timeout=25) as response:
+              movies=json.load(response).get("movies",[])
+          for movie in movies:
+              if movie.get("origin")=="manual": continue
+              raw="|".join([movie.get("title",""),str(movie.get("year") or ""),movie.get("magnet_uri") or movie.get("torrent_url") or "",movie.get("source_url","")])
+              mid="import-"+hashlib.sha256(raw.encode()).hexdigest()[:32]
+              body=json.dumps({"id":mid,"title":movie.get("title"),"year":movie.get("year"),"source":"imported","step":"publication_verification","status":"published","message":"Verified after deployment: the movie is present in the live public catalogue endpoint.","run_id":os.environ["RUN_ID"],"run_url":os.environ["RUN_URL"]}).encode()
+              req=urllib.request.Request("https://cinema.wacher.workers.dev/api/movie-processing-event",data=body,headers={"Authorization":"Bearer "+os.environ["SESSION_SECRET"],"Content-Type":"application/json"},method="POST")
+              with urllib.request.urlopen(req,timeout=20) as response:
+                  if response.status != 200: raise RuntimeError("Publication event rejected")
+          print("Verified live catalogue movies and recorded publication status.")
+          PY
