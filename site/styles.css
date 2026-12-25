@@ -156,3 +156,11 @@ video::cue{color:var(--caption-color,#fff);background:var(--caption-background,r
 html[data-theme="light"]{color-scheme:light;--bg:#f5f6f2;--panel:#fff;--panel2:#eef0e9;--text:#182018;--muted:#657064;--line:#dce1d6}
 html[data-theme="light"] body{background:var(--bg);color:var(--text)}html[data-theme="light"] .topbar{background:rgba(245,246,242,.94);border-bottom-color:#dce1d6}html[data-theme="light"] .topbar nav a.active,html[data-theme="light"] .topbar nav a:hover{color:#182018}html[data-theme="light"] .hero{background:radial-gradient(ellipse at 75% 48%,#dce8d1 0,transparent 38%),linear-gradient(110deg,#eef2e9,#f5f6f2 72%)}html[data-theme="light"] .hero-description{color:#596458}html[data-theme="light"] .art-caption{color:#718069}html[data-theme="light"] .quiet-button{color:#273126;border-color:#cbd3c6}html[data-theme="light"] .movie-card,html[data-theme="light"] .empty-state{background:#fff;border-color:#dce1d6}html[data-theme="light"] .movie-info h3{color:#182018}html[data-theme="light"] .category-chip{background:#fff;color:#536052;border-color:#dce1d6}html[data-theme="light"] .category-chip.active{background:var(--accent);color:#10150c;border-color:var(--accent)}html[data-theme="light"] footer{border-color:#dce1d6}
 @media(max-width:700px){.category-filter-section{padding-left:18px;padding-right:18px}.topbar{gap:12px}.topbar .theme-button{margin-left:auto}.topbar #installButton{margin-left:0}}
+
+/* Search and multi-dimensional movie filters */
+.library-tools{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(120px,1fr));gap:10px;padding:0 clamp(18px,5vw,76px) 14px;align-items:end}
+.library-search{display:flex;min-width:0;gap:8px}
+.library-search input,.library-tools select{min-width:0;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--text);font:inherit}
+.library-search button{flex:0 0 auto;border:0;border-radius:7px;padding:0 17px;background:var(--accent);color:#10150c;font-weight:700;cursor:pointer}
+.library-tools label{display:grid;gap:5px;color:var(--muted);font-size:11px}
+@media(max-width:700px){.library-tools{grid-template-columns:repeat(2,minmax(0,1fr));padding-left:18px;padding-right:18px}.library-search{grid-column:1/-1}.library-tools label{font-size:10px}}
