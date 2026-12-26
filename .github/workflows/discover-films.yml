@@ -63,13 +63,7 @@ jobs:
           echo "::add-mask::$token"
           echo "token=$token" >> "$GITHUB_OUTPUT"
           printf '%s' "$token" | npx --yes wrangler@4 secret put CONTRIBUTION_INTAKE_TOKEN
-      - name: Discover candidates within the daily limits
-        env:
-          TZ: Asia/Dhaka
-          MAX_DAILY_SEARCHES: ${{ steps.discovery-settings.outputs.daily_search_limit }}
-          MAX_DAILY_SEARCH_QUERIES: ${{ steps.discovery-settings.outputs.daily_query_limit }}
-        run: python discover_films.py
-      - name: Process manual movie contributions
+      - name: Process manual movie contributions first
         env:
           TZ: Asia/Dhaka
           CONTRIBUTION_INTAKE_URL: https://cinema.wacher.workers.dev/api/contribution-intake
@@ -79,6 +73,12 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           MAX_MANUAL_TITLE_SEARCHES: ${{ steps.discovery-settings.outputs.daily_query_limit }}
         run: python process_contributions.py --phase process
+      - name: Discover other candidates with the remaining daily query budget
+        env:
+          TZ: Asia/Dhaka
+          MAX_DAILY_SEARCHES: ${{ steps.discovery-settings.outputs.daily_search_limit }}
+          MAX_DAILY_SEARCH_QUERIES: ${{ steps.discovery-settings.outputs.daily_query_limit }}
+        run: python discover_films.py
       - name: Run the publication importer and finalize contribution results
         env:
           TZ: Asia/Dhaka
