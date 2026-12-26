@@ -523,34 +523,37 @@ def finalize_import_results(results):
     approved_ids = {import_id(row) for row in approved}
     catalog_ids = {import_id(row) for row in catalog}
     waiting_ids = {import_id(row) for row in waiting}
-
     finalized_ids = []
+
     for contribution_id, result in results.get("contributions", {}).items():
         if result.get("status") not in {"submitted_to_importer", "scheduled", "ready_to_publish"}:
             continue
         movie_id = result.get("import_id", "")
         if not movie_id:
-            result.update(status="rejected", step="import_queue",
-                          message="The contribution could not be linked to its importer record.")
-            add_timeline(result, "importer", "rejected", result["message"])
+            new_status, step = "rejected", "import_queue"
+            message = "The contribution could not be linked to its importer record."
         elif movie_id in review_map:
             reasons = review_map[movie_id].get("review_reasons") or "The importer rejected this row."
-            result.update(status="rejected", step="rights_review",
-                          message="The publication importer rejected this package: " + reasons,
-                          importer_reasons=reasons)
-            add_timeline(result, "importer", "rejected", result["message"])
+            new_status, step = "rejected", "rights_review"
+            message = "The publication importer rejected this package: " + reasons
+            result["importer_reasons"] = reasons
         elif movie_id in waiting_ids:
-            result.update(status="scheduled", step="import_queue",
-                          message="The rights and evidence checks passed. The film is in the scheduled release queue.")
-            add_timeline(result, "importer", "scheduled", result["message"])
+            new_status, step = "scheduled", "import_queue"
+            message = "The rights and evidence checks passed. The film is in the scheduled release queue."
         elif movie_id in catalog_ids or movie_id in approved_ids:
-            result.update(status="ready_to_publish", step="catalogue_generation",
-                          message="The required importer checks passed. The film is ready for catalogue deployment.")
-            add_timeline(result, "importer", "success", result["message"])
+            new_status, step = "ready_to_publish", "catalogue_generation"
+            message = "The required importer checks passed. The film is included in the catalogue build; live publication will be verified after deployment."
         else:
-            result.update(status="rejected", step="import_queue",
-                          message="The publication importer did not produce an approved, waiting or catalogue record.")
-            add_timeline(result, "importer", "rejected", result["message"])
+            new_status, step = "rejected", "import_queue"
+            message = "The publication importer did not produce an approved, waiting or catalogue record."
+        changed = result.get("status") != new_status or result.get("message") != message
+        result.update(status=new_status, step=step, message=message)
+        if changed:
+            event_status = "rejected" if new_status == "rejected" else new_status
+            add_timeline(result, "importer", event_status, message)
+        finalized_ids.append(contribution_id)
+
+    results["last_finalized_ids"] = finalized_ids
     results["updated_at"] = now_iso()
 
 
