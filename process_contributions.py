@@ -219,9 +219,11 @@ def add_timeline(result, step, status, message, links=None):
 def append_candidate(queue, candidate):
     items = queue.setdefault("candidates", [])
     identifier = str(candidate.get("identifier") or "")
+    existed = any(str(x.get("identifier") or "") == identifier for x in items)
     items[:] = [x for x in items if str(x.get("identifier") or "") != identifier]
     items.append(candidate)
     queue["candidates"] = items[-500:]
+    return not existed
 
 
 def archive_title_candidate(item, as_of, fetcher):
@@ -281,6 +283,7 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
     output = results.setdefault("contributions", {})
     processed = 0
     appended = 0
+    candidates_added = 0
     configured_limit = os.environ.get("MAX_MANUAL_TITLE_SEARCHES", "2")
     title_search_limit = max(0, int(configured_limit if max_title_searches is None else max_title_searches))
     title_searches = 0
@@ -381,7 +384,7 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
                 "review_status": "needs_human_rights_review",
                 "screening_note": "A contributor supplied this magnet/torrent link. The automation checked its URL format only; it did not download the video, inspect the torrent contents, verify uploader authority, or establish copyright permission. Exact edition, soundtrack, restoration, source terms and Bangladesh distribution evidence remain required.",
             }
-            append_candidate(queue, candidate)
+            candidates_added += int(append_candidate(queue, candidate))
             message = "The supplied magnet/torrent link passed basic format checks and was added to the candidate queue. The video was not downloaded or rights-cleared. Complete the rights package to enter the publication importer."
             result.update(status="needs_more_information", step="source_verification", message=message,
                           candidate_url=str(details.get("source_url") or ""), candidate_identifier=identifier,
@@ -410,7 +413,7 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
                 "review_status": "needs_human_rights_review",
                 "screening_note": "A source page was submitted manually. It is recorded as a research lead, but the automation has not scraped it or verified its access terms, contents, copyright statement or uploader authority. Supply a magnet/torrent link and a complete exact-edition rights package for publication processing.",
             }
-            append_candidate(queue, candidate)
+            candidates_added += int(append_candidate(queue, candidate))
             message = "The source page was added as a research lead. It has not been scraped or rights-cleared. Supply a magnet/torrent link and exact-edition rights evidence to continue."
             result.update(status="needs_more_information", step="source_verification", message=message,
                           candidate_url=details.get("source_url"), candidate_identifier=identifier,
@@ -435,7 +438,7 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
                     add_timeline(result, "metadata", "retry", message)
                 else:
                     if candidate:
-                        append_candidate(queue, candidate)
+                        candidates_added += int(append_candidate(queue, candidate))
                         message = "An exact-title Internet Archive item with a public video, .torrent file and allowlisted uploader licence claim was found. This is a discovery match, not copyright clearance."
                         result.update(status="needs_more_information", step="rights_review", message=message,
                                       candidate_identifier=candidate["identifier"], source_url=candidate["source_url"],
@@ -460,6 +463,7 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
     results["last_processed_count"] = processed
     results["last_added_to_importer"] = appended
     results["last_manual_title_searches"] = title_searches
+    results["last_candidates_added"] = candidates_added
     queue["candidates"] = (queue.get("candidates") or [])[-500:]
     return processed, appended
 
@@ -572,6 +576,9 @@ def main():
         )
         daily_search_counts[process_day.isoformat()] = used_today + int(results.get("last_manual_title_searches", 0))
         state["daily_search_counts"] = daily_search_counts
+        daily_counts = state.setdefault("daily_counts", {})
+        daily_counts[process_day.isoformat()] = int(daily_counts.get(process_day.isoformat(), 0)) + int(results.get("last_candidates_added", 0))
+        state["daily_counts"] = daily_counts
         save_json(DISCOVERY_STATE_PATH, state)
         save_json(CANDIDATES_PATH, queue)
         save_json(RESULTS_PATH, results)
