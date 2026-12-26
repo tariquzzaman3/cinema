@@ -87,6 +87,22 @@ function renderContributions(items){
   if(details.magnet_uri){const p=document.createElement("p");p.className="muted";p.textContent="Magnet link: "+details.magnet_uri;c.append(p);}
   if(details.torrent_url){const a=document.createElement("a");a.className="text-link";a.href=details.torrent_url;a.target="_blank";a.rel="noopener";a.textContent="Open submitted torrent file ↗";c.append(a);}
   if(item.result?.missing_fields?.length){const h=document.createElement("strong");h.textContent="Still required";c.append(h);const ul=document.createElement("ul");for(const value of item.result.missing_fields){const li=document.createElement("li");li.textContent=value;ul.append(li);}c.append(ul);}
+  const matched=item.result?.candidate;
+  if(matched){
+   const heading=document.createElement("strong");heading.textContent="Automatic search / source result";c.append(heading);
+   if(matched.screening_note){const p=document.createElement("p");p.className="muted";p.textContent=matched.screening_note;c.append(p);}
+   if(matched.source_url){const a=document.createElement("a");a.className="text-link";a.href=matched.source_url;a.target="_blank";a.rel="noopener";a.textContent="Open matched source page ↗";c.append(a);}
+   for(const [index,url] of (matched.candidate_torrent_urls||[]).entries()){
+    if(!/^https:\/\//i.test(url))continue;
+    const a=document.createElement("a");a.className="text-link";a.href=url;a.target="_blank";a.rel="noopener";a.textContent="Open candidate torrent"+(matched.candidate_torrent_urls.length>1?" "+(index+1):"")+" ↗";c.append(a);
+   }
+   if(matched.candidate_video_files?.length){const p=document.createElement("p");p.className="muted";p.textContent="Possible video files: "+matched.candidate_video_files.join(", ");c.append(p);}
+   if(matched.license_claim_label||matched.declared_license_url){const p=document.createElement("p");p.className="muted";p.textContent="Licence claim (not proof of rights): "+(matched.license_claim_label||matched.declared_license_url);c.append(p);}
+   for(const ref of matched.rights_research_links||[]){
+    if(!/^https:\/\//i.test(ref.url||""))continue;
+    const a=document.createElement("a");a.className="text-link";a.href=ref.url;a.target="_blank";a.rel="noopener";a.textContent=(ref.label||"Rights research")+" ↗";c.append(a);
+   }
+  }
   const candidateUrl=item.result?.source_url||item.result?.candidate_url||details.source_url;
   if(candidateUrl){const a=document.createElement("a");a.className="text-link";a.href=candidateUrl;a.target="_blank";a.rel="noopener";a.textContent="Open submitted / matched source ↗";c.append(a);}
   if(item.result?.run_url){const a=document.createElement("a");a.className="text-link";a.href=item.result.run_url;a.target="_blank";a.rel="noopener";a.textContent="Open automatic processing run ↗";c.append(a);}
