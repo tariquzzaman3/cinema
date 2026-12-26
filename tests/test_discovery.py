@@ -187,7 +187,7 @@ class DiscoveryTests(unittest.TestCase):
             return {"metadata": {"title": identifier, "year": "1930",
                     "licenseurl": "https://creativecommons.org/publicdomain/mark/1.0/"},
                     "files": [{"name": f"{identifier}.mp4"}, {"name": f"{identifier}.torrent"}]}
-        state = {"seen_identifiers": []}
+        state = {"seen_identifiers": ["utorrent-licensed-sample-sintel", "utorrent-licensed-sample-tearsofsteel", "utorrent-licensed-sample-bigbuckbunny"]}
         queue = {"candidates": []}
         no_sources = lambda _: {"parse": {"text": ""}}
         first = discover_films.discover(date(2026, 12, 25), state, queue, fetcher=fake_fetch, source_fetcher=no_sources, sleeper=lambda _: None, max_new=1, max_searches=1)
@@ -201,7 +201,7 @@ class DiscoveryTests(unittest.TestCase):
             if "advancedsearch.php" in url:
                 return {"response": {"docs": [{"identifier": "known", "title": "Known", "year": "1930"}]}}
             raise AssertionError("Seen items must not be fetched again")
-        state = {"seen_identifiers": ["known"], "source_leads_refreshed_on": "2026-12-24"}
+        state = {"seen_identifiers": ["known", "utorrent-licensed-sample-sintel", "utorrent-licensed-sample-tearsofsteel", "utorrent-licensed-sample-bigbuckbunny"], "source_leads_refreshed_on": "2026-12-24"}
         queue = {"candidates": []}
         self.assertEqual(discover_films.discover(date(2026, 12, 24), state, queue, fetcher=fake_fetch), [])
 
