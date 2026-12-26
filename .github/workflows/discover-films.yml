@@ -89,11 +89,11 @@ jobs:
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_SERVER_URL: ${{ github.server_url }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          CONTRIBUTION_CATALOG_SYNC_URL: https://cinema.wacher.workers.dev/api/catalog-sync
         run: |
           python importer.py
           python process_contributions.py --phase finalize
-          cp output/catalog.json site/data/catalog.json
-          cp output/waiting.json site/data/waiting.json
+          python process_contributions.py --phase sync-catalog
       - name: Save and publish discovery and contribution results safely
         id: save-review-queue
         run: |
