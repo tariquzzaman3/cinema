@@ -382,6 +382,37 @@ def process_records(records, results, queue, as_of=None, fetcher=None):
             add_timeline(result, "source_verification", "candidate_found", message,
                          links=[{"label":"Contributor source", "url":details.get("source_url")}]
                          if details.get("source_url") else [])
+        elif details.get("source_url"):
+            identifier = "manual-source-contribution-" + contribution_id
+            candidate = {
+                "identifier": identifier,
+                "title": title,
+                "year": item.get("year") or None,
+                "creator": str(details.get("director") or ""),
+                "source_name": str(details.get("source_name") or "Contributor-supplied source"),
+                "source_url": str(details.get("source_url") or ""),
+                "declared_license_url": str(details.get("license") or ""),
+                "license_claim_type": "contributor_supplied",
+                "candidate_video_files": [],
+                "candidate_torrent_files": [],
+                "candidate_torrent_urls": [],
+                "discovery_sources": [{"source_name": str(details.get("source_name") or "Contributor-supplied source"),
+                                       "source_url": str(details.get("source_url") or "")}],
+                "rights_research_links": discover_films.rights_research_links(title),
+                "discovered_on": as_of.isoformat(),
+                "review_status": "needs_human_rights_review",
+                "screening_note": "A source page was submitted manually. It is recorded as a research lead, but the automation has not scraped it or verified its access terms, contents, copyright statement or uploader authority. Supply a magnet/torrent link and a complete exact-edition rights package for publication processing.",
+            }
+            append_candidate(queue, candidate)
+            message = "The source page was added as a research lead. It has not been scraped or rights-cleared. Supply a magnet/torrent link and exact-edition rights evidence to continue."
+            result.update(status="needs_more_information", step="source_verification", message=message,
+                          candidate_url=details.get("source_url"), candidate_identifier=identifier,
+                          missing_fields=["Magnet or HTTPS .torrent URL", "Exact-edition video rights evidence",
+                                          "Soundtrack rights evidence", "Restoration rights evidence",
+                                          "Bangladesh distribution permission", "Source-access permission",
+                                          "Exact media filename and SHA-256"])
+            add_timeline(result, "source_verification", "source_lead_added", message,
+                         links=[{"label":"Submitted source page", "url":details.get("source_url")}])
         else:
             if title_searches >= title_search_limit:
                 message = "This title is queued for the next automatic search slot. No search result has been recorded yet."
