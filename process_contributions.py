@@ -1,0 +1,511 @@
+#!/usr/bin/env python3
+"""Process Archive 07 contributions through discovery and conservative release checks.
+
+Only submissions carrying a complete evidence package and an explicit curator
+attestation are handed to the existing importer. A title, magnet, torrent, or
+uploader licence claim alone can never publish a film.
+"""
+import argparse
+import csv
+import json
+import os
+import re
+import sys
+import unicodedata
+from datetime import date, datetime, timezone
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+import discover_films
+
+ROOT = Path(__file__).resolve().parent
+INTAKE_URL = os.environ.get(
+    "CONTRIBUTION_INTAKE_URL",
+    "https://cinema.wacher.workers.dev/api/contribution-intake",
+)
+RESULTS_PATH = ROOT / "site" / "data" / "contribution-results.json"
+CANDIDATES_PATH = ROOT / "input" / "discovery-candidates.json"
+MOVIES_PATH = ROOT / "input" / "movies.csv"
+OUTPUT_PATH = ROOT / "output"
+
+APPROVED_RIGHTS = {"verified_public_domain", "verified_open_license", "permission_granted"}
+VIDEO_STATUSES = APPROVED_RIGHTS | {"unverified", "rejected"}
+AUDIO_STATUSES = APPROVED_RIGHTS | {"no_audio", "unverified", "rejected"}
+RESTORATION_STATUSES = APPROVED_RIGHTS | {"not_applicable", "unverified", "rejected"}
+SOURCE_ACCESS_STATUSES = {"manual_only", "automation_allowed", "permission_granted", "not_checked", "prohibited"}
+
+IMPORT_FIELDS = [
+    "title", "year", "language", "source_name", "source_url", "torrent_url",
+    "magnet_uri", "video_rights_status", "video_rights_evidence_url",
+    "audio_track_description", "audio_rights_status", "audio_rights_evidence_url",
+    "restoration_rights_status", "restoration_rights_evidence_url",
+    "distribution_scope", "distribution_rights_evidence_url", "source_access_status",
+    "source_access_evidence_url", "file_name", "file_sha256", "license", "notes",
+    "release_date",
+]
+
+
+def now_iso():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def normalize_title(value):
+    value = unicodedata.normalize("NFKC", str(value or "")).casefold()
+    return re.sub(r"[^\w]+", " ", value, flags=re.UNICODE).strip()
+
+
+def valid_https(value):
+    try:
+        parsed = urlparse(str(value or "").strip())
+        return parsed.scheme == "https" and bool(parsed.netloc)
+    except ValueError:
+        return False
+
+
+def valid_magnet(value):
+    try:
+        parsed = urlparse(str(value or "").strip())
+        if parsed.scheme != "magnet":
+            return False
+        xt = parse_qs(parsed.query).get("xt", [""])[0]
+        return bool(re.fullmatch(r"urn:btih:(?:[0-9a-f]{40}|[a-z2-7]{32})", xt, re.I))
+    except ValueError:
+        return False
+
+
+def valid_torrent_url(value):
+    if not valid_https(value):
+        return False
+    path = urlparse(value).path.lower()
+    return path.endswith(".torrent")
+
+
+def hard_rejection(details):
+    for key, label in (
+        ("video_rights_status", "Video rights were marked rejected."),
+        ("audio_rights_status", "Audio rights were marked rejected."),
+        ("restoration_rights_status", "Restoration rights were marked rejected."),
+    ):
+        if str(details.get(key, "")).casefold() == "rejected":
+            return label
+    if str(details.get("source_access_status", "")).casefold() == "prohibited":
+        return "The source terms explicitly prohibit the proposed access method."
+    scope = str(details.get("distribution_scope", "")).strip().casefold()
+    if scope and scope != "bangladesh only":
+        return "The submitted distribution scope is not Bangladesh only."
+    licence = str(details.get("license", "")).strip().casefold()
+    if any(token in licence for token in ("by-nc", "by nc", "noncommercial", "non-commercial", "by-nd", "by nd", "no derivatives")):
+        return "The supplied licence description is non-commercial or no-derivatives, so it is not eligible for this project's release policy."
+    return ""
+
+
+def package_row(item):
+    details = item.get("details") or {}
+    return {
+        "title": str(item.get("title") or "").strip(),
+        "year": str(item.get("year") or "").strip(),
+        "language": str(details.get("language") or "").strip(),
+        "source_name": str(details.get("source_name") or "Archive 07 contribution").strip(),
+        "source_url": str(details.get("source_url") or "").strip(),
+        "torrent_url": str(details.get("torrent_url") or "").strip(),
+        "magnet_uri": str(details.get("magnet_uri") or "").strip(),
+        "video_rights_status": str(details.get("video_rights_status") or "").strip(),
+        "video_rights_evidence_url": str(details.get("video_rights_evidence_url") or "").strip(),
+        "audio_track_description": str(details.get("audio_track_description") or "").strip(),
+        "audio_rights_status": str(details.get("audio_rights_status") or "").strip(),
+        "audio_rights_evidence_url": str(details.get("audio_rights_evidence_url") or "").strip(),
+        "restoration_rights_status": str(details.get("restoration_rights_status") or "").strip(),
+        "restoration_rights_evidence_url": str(details.get("restoration_rights_evidence_url") or "").strip(),
+        "distribution_scope": str(details.get("distribution_scope") or "").strip(),
+        "distribution_rights_evidence_url": str(details.get("distribution_rights_evidence_url") or "").strip(),
+        "source_access_status": str(details.get("source_access_status") or "").strip(),
+        "source_access_evidence_url": str(details.get("source_access_evidence_url") or "").strip(),
+        "file_name": str(details.get("file_name") or "").strip(),
+        "file_sha256": str(details.get("file_sha256") or "").strip(),
+        "license": str(details.get("license") or "").strip(),
+        "notes": str(details.get("notes") or "Submitted through Archive 07. Contributor attested to exact-edition rights review.").strip(),
+        "release_date": str(details.get("release_date") or "").strip(),
+    }
+
+
+def package_missing(row, details):
+    missing = []
+    if details.get("rights_attestation") is not True:
+        missing.append("Confirm the exact video, soundtrack, restoration and Bangladesh distribution rights.")
+    for key, label in (
+        ("source_name", "Source name"),
+        ("source_url", "HTTPS source page"),
+        ("video_rights_status", "Video rights status"),
+        ("video_rights_evidence_url", "Video rights evidence URL"),
+        ("audio_track_description", "Audio-track description"),
+        ("audio_rights_status", "Audio rights status"),
+        ("audio_rights_evidence_url", "Audio rights evidence URL"),
+        ("restoration_rights_status", "Restoration rights status"),
+        ("restoration_rights_evidence_url", "Restoration rights evidence URL"),
+        ("distribution_scope", "Distribution scope"),
+        ("distribution_rights_evidence_url", "Distribution rights evidence URL"),
+        ("source_access_status", "Source access status"),
+        ("source_access_evidence_url", "Source access evidence URL"),
+        ("file_name", "Exact media filename"),
+        ("file_sha256", "SHA-256 of the exact media file"),
+        ("license", "Licence or public-domain basis"),
+        ("release_date", "Planned release date"),
+    ):
+        if not row.get(key):
+            missing.append(label)
+    if not row.get("magnet_uri") and not row.get("torrent_url"):
+        missing.append("Magnet link or HTTPS .torrent URL")
+    if row.get("video_rights_status") not in APPROVED_RIGHTS:
+        missing.append("Video rights must be verified, not unverified")
+    if row.get("audio_rights_status") not in (APPROVED_RIGHTS | {"no_audio"}):
+        missing.append("Audio rights must be verified or marked no_audio")
+    if row.get("restoration_rights_status") not in (APPROVED_RIGHTS | {"not_applicable"}):
+        missing.append("Restoration rights must be verified or marked not_applicable")
+    if row.get("source_access_status") not in {"manual_only", "automation_allowed", "permission_granted"}:
+        missing.append("Source access terms must be checked")
+    if row.get("distribution_scope", "").strip().casefold() != "bangladesh only":
+        missing.append("Distribution scope must be exactly Bangladesh only")
+    for key, label in (
+        ("source_url", "Source page"),
+        ("video_rights_evidence_url", "Video evidence"),
+        ("audio_rights_evidence_url", "Audio evidence"),
+        ("restoration_rights_evidence_url", "Restoration evidence"),
+        ("distribution_rights_evidence_url", "Distribution evidence"),
+        ("source_access_evidence_url", "Source-access evidence"),
+    ):
+        if row.get(key) and not valid_https(row[key]):
+            missing.append(label + " must be HTTPS")
+    if row.get("torrent_url") and not valid_torrent_url(row["torrent_url"]):
+        missing.append("Torrent link must be an HTTPS .torrent file URL")
+    if row.get("magnet_uri") and not valid_magnet(row["magnet_uri"]):
+        missing.append("Magnet link must contain a valid BitTorrent info hash")
+    if row.get("file_sha256") and not re.fullmatch(r"[0-9a-fA-F]{64}", row["file_sha256"]):
+        missing.append("SHA-256 must be exactly 64 hexadecimal characters")
+    if row.get("release_date"):
+        try:
+            date.fromisoformat(row["release_date"])
+        except ValueError:
+            missing.append("Release date must use YYYY-MM-DD")
+    return list(dict.fromkeys(missing))
+
+
+def add_timeline(result, step, status, message, links=None):
+    event = {
+        "step": step,
+        "status": status,
+        "message": message,
+        "created_at": now_iso(),
+    }
+    if links:
+        event["links"] = links
+    event["run_id"] = os.environ.get("GITHUB_RUN_ID", "")
+    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+    repository = os.environ.get("GITHUB_REPOSITORY", "tariquzzaman3/cinema")
+    run_id = os.environ.get("GITHUB_RUN_ID", "")
+    if run_id:
+        event["run_url"] = f"{server}/{repository}/actions/runs/{run_id}"
+    timeline = result.setdefault("timeline", [])
+    timeline.append(event)
+    result["timeline"] = timeline[-50:]
+    result["updated_at"] = event["created_at"]
+    return result
+
+
+def append_candidate(queue, candidate):
+    items = queue.setdefault("candidates", [])
+    identifier = str(candidate.get("identifier") or "")
+    items[:] = [x for x in items if str(x.get("identifier") or "") != identifier]
+    items.append(candidate)
+    queue["candidates"] = items[-500:]
+
+
+def archive_title_candidate(item, as_of, fetcher):
+    title = str(item.get("title") or "").strip()
+    year = str(item.get("year") or "").strip()
+    cutoff = discover_films.bangladesh_publication_cutoff(as_of)
+    docs = discover_films.search_archive(cutoff, title=title, fetcher=fetcher)
+    exact = []
+    for doc in docs:
+        doc_title = doc.get("title") or ""
+        if normalize_title(doc_title) != normalize_title(title):
+            continue
+        doc_year = discover_films.extract_year(doc.get("year") or "")
+        if year and doc_year and int(year) != doc_year:
+            continue
+        exact.append(doc)
+    for doc in exact:
+        try:
+            candidate = discover_films._create_candidate(doc, as_of, cutoff, fetcher, [])
+        except Exception as exc:
+            print(f"Archive metadata lookup failed for {doc.get('identifier')}: {exc}", file=sys.stderr)
+            continue
+        if candidate:
+            return candidate
+    return None
+
+
+def append_release_row(row):
+    MOVIES_PATH.parent.mkdir(parents=True, exist_ok=True)
+    file_exists = MOVIES_PATH.exists()
+    if file_exists:
+        with MOVIES_PATH.open("r", encoding="utf-8-sig", newline="") as handle:
+            existing = list(csv.DictReader(handle))
+    else:
+        existing = []
+    def same(item):
+        return (
+            normalize_title(item.get("title")) == normalize_title(row.get("title"))
+            and str(item.get("year") or "") == str(row.get("year") or "")
+            and str(item.get("magnet_uri") or item.get("torrent_url") or "") ==
+                str(row.get("magnet_uri") or row.get("torrent_url") or "")
+            and str(item.get("source_url") or "") == str(row.get("source_url") or "")
+        )
+    if any(same(item) for item in existing):
+        return False
+    with MOVIES_PATH.open("a", encoding="utf-8", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=IMPORT_FIELDS)
+        if not file_exists or not existing:
+            writer.writeheader()
+        writer.writerow(row)
+    return True
+
+
+def process_records(records, results, queue, as_of=None, fetcher=None):
+    as_of = as_of or date.today()
+    fetcher = fetcher or discover_films.fetch_json
+    output = results.setdefault("contributions", {})
+    processed = 0
+    appended = 0
+
+    for item in records:
+        contribution_id = str(item.get("id") or "")
+        title = str(item.get("title") or "").strip()
+        if not contribution_id or not title:
+            continue
+        source_updated = str(item.get("updated_at") or "")
+        prior = output.get(contribution_id, {})
+        if prior.get("source_updated_at") == source_updated:
+            continue
+
+        result = {
+            "title": title,
+            "year": str(item.get("year") or ""),
+            "source_updated_at": source_updated,
+            "timeline": list(prior.get("timeline") or []),
+        }
+        details = item.get("details") or {}
+        kind = str(details.get("contribution_type") or "title")
+        add_timeline(result, "intake", "success", f"Received {kind} contribution for {title}.")
+        rejection = hard_rejection(details)
+        if rejection:
+            result.update(status="rejected", step="rights_review", message=rejection)
+            add_timeline(result, "eligibility", "rejected", rejection)
+            output[contribution_id] = result
+            processed += 1
+            continue
+
+        row = package_row(item)
+        missing = package_missing(row, details)
+        attested = details.get("rights_attestation") is True
+        is_release_package = kind in {"rights", "complete"} or attested
+
+        if is_release_package:
+            if missing:
+                message = "The release package is not complete. Add the missing information before it can enter the publication importer."
+                result.update(status="needs_more_information", step="rights_review", message=message, missing_fields=missing)
+                add_timeline(result, "eligibility", "needs_more_information", message, links=[])
+            else:
+                try:
+                    added = append_release_row(row)
+                    result.update(status="submitted_to_importer", step="import_queue",
+                                  message=("Complete evidence package added to the scheduled publication importer." if added
+                                           else "This exact title, edition and source already exist in the publication input; checking its current importer result."),
+                                  missing_fields=[])
+                    add_timeline(result, "import_queue", "success", result["message"])
+                    appended += int(added)
+                except Exception as exc:
+                    result.update(status="rejected", step="import_queue", message="Could not add this release package to the importer: " + str(exc))
+                    add_timeline(result, "import_queue", "rejected", result["message"])
+            output[contribution_id] = result
+            processed += 1
+            continue
+
+        magnet = str(details.get("magnet_uri") or "").strip()
+        torrent_url = str(details.get("torrent_url") or "").strip()
+        if magnet and not valid_magnet(magnet):
+            message = "The supplied magnet link does not contain a valid BitTorrent info hash."
+            result.update(status="rejected", step="source_verification", message=message)
+            add_timeline(result, "source_verification", "rejected", message)
+        elif torrent_url and not valid_torrent_url(torrent_url):
+            message = "The supplied torrent URL must be HTTPS and point to a .torrent file."
+            result.update(status="rejected", step="source_verification", message=message)
+            add_timeline(result, "source_verification", "rejected", message)
+        elif magnet or torrent_url:
+            identifier = "manual-contribution-" + contribution_id
+            candidate = {
+                "identifier": identifier,
+                "title": title,
+                "year": item.get("year") or None,
+                "creator": str(details.get("director") or ""),
+                "source_name": str(details.get("source_name") or "User-supplied source"),
+                "source_url": str(details.get("source_url") or ""),
+                "declared_license_url": str(details.get("license") or ""),
+                "license_claim_type": "contributor_supplied",
+                "candidate_video_files": [str(details.get("file_name"))] if details.get("file_name") else [],
+                "candidate_torrent_files": [Path(urlparse(torrent_url).path).name] if torrent_url else [],
+                "candidate_torrent_urls": [torrent_url] if torrent_url else [],
+                "magnet_uri": magnet,
+                "discovery_sources": ([{"source_name": str(details.get("source_name") or "Contributor source"),
+                                        "source_url": str(details.get("source_url") or "")}]
+                                      if details.get("source_url") else []),
+                "rights_research_links": discover_films.rights_research_links(title),
+                "discovered_on": as_of.isoformat(),
+                "review_status": "needs_human_rights_review",
+                "screening_note": "A contributor supplied this magnet/torrent link. The automation checked its URL format only; it did not download the video, inspect the torrent contents, verify uploader authority, or establish copyright permission. Exact edition, soundtrack, restoration, source terms and Bangladesh distribution evidence remain required.",
+            }
+            append_candidate(queue, candidate)
+            message = "The supplied magnet/torrent link passed basic format checks and was added to the candidate queue. The video was not downloaded or rights-cleared. Complete the rights package to enter the publication importer."
+            result.update(status="needs_more_information", step="source_verification", message=message,
+                          candidate_url=str(details.get("source_url") or ""), candidate_identifier=identifier,
+                          missing_fields=missing)
+            add_timeline(result, "source_verification", "candidate_found", message,
+                         links=[{"label":"Contributor source", "url":details.get("source_url")}]
+                         if details.get("source_url") else [])
+        else:
+            try:
+                candidate = archive_title_candidate(item, as_of, fetcher)
+            except Exception as exc:
+                message = "The title search could not be completed because the source request failed: " + str(exc)
+                result.update(status="retry", step="metadata", message=message)
+                add_timeline(result, "metadata", "retry", message)
+            else:
+                if candidate:
+                    append_candidate(queue, candidate)
+                    message = "An exact-title Internet Archive item with a public video, .torrent file and allowlisted uploader licence claim was found. This is a discovery match, not copyright clearance."
+                    result.update(status="needs_more_information", step="rights_review", message=message,
+                                  candidate_identifier=candidate["identifier"], source_url=candidate["source_url"],
+                                  missing_fields=["Exact-edition rights evidence", "Soundtrack rights evidence",
+                                                  "Restoration rights evidence", "Bangladesh distribution permission",
+                                                  "Source-access permission", "Exact media filename and SHA-256"])
+                    add_timeline(result, "metadata", "candidate_found", message,
+                                 links=[{"label":"Open matched Internet Archive item", "url":candidate["source_url"]}])
+                else:
+                    message = ("No exact-title Archive item passed all automatic filters (Bangladesh year screen, "
+                               "allowlisted licence claim, public video file and .torrent file). This is a search "
+                               "failure, not a finding that the film is illegal. Add a source or magnet/torrent link "
+                               "to continue.")
+                    result.update(status="rejected", step="metadata", message=message,
+                                  missing_fields=["A usable source page or valid magnet/torrent link"])
+                    add_timeline(result, "metadata", "rejected", message)
+        output[contribution_id] = result
+        processed += 1
+
+    results["contributions"] = output
+    results["updated_at"] = now_iso()
+    results["last_processed_count"] = processed
+    results["last_added_to_importer"] = appended
+    queue["candidates"] = (queue.get("candidates") or [])[-500:]
+    return processed, appended
+
+
+def _read_csv(path):
+    if not path.exists():
+        return []
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _row_key(row):
+    return (
+        normalize_title(row.get("title")),
+        str(row.get("year") or ""),
+        str(row.get("magnet_uri") or row.get("torrent_url") or ""),
+        str(row.get("source_url") or ""),
+    )
+
+
+def finalize_import_results(results):
+    review_rows = _read_csv(OUTPUT_PATH / "review.csv")
+    approved = json.loads((OUTPUT_PATH / "approved.json").read_text("utf-8")) if (OUTPUT_PATH / "approved.json").exists() else []
+    catalog = json.loads((OUTPUT_PATH / "catalog.json").read_text("utf-8")).get("movies", []) if (OUTPUT_PATH / "catalog.json").exists() else []
+    waiting = json.loads((OUTPUT_PATH / "waiting.json").read_text("utf-8")).get("movies", []) if (OUTPUT_PATH / "waiting.json").exists() else []
+    review_map = {_row_key(row): row for row in review_rows}
+    approved_keys = {_row_key(row) for row in approved}
+    catalog_keys = {_row_key(row) for row in catalog}
+    waiting_keys = {_row_key(row) for row in waiting}
+
+    for contribution_id, result in results.get("contributions", {}).items():
+        if result.get("status") != "submitted_to_importer":
+            continue
+        candidate = None
+        for row in _read_csv(MOVIES_PATH):
+            if (normalize_title(row.get("title")) == normalize_title(result.get("title"))
+                    and str(row.get("year") or "") == str(result.get("year") or "")):
+                candidate = row
+                break
+        if not candidate:
+            result.update(status="rejected", step="import_queue",
+                          message="The contribution could not be matched to a row in the publication input.")
+            add_timeline(result, "importer", "rejected", result["message"])
+            continue
+        key = _row_key(candidate)
+        if key in review_map:
+            reasons = review_map[key].get("review_reasons") or "The importer rejected this row."
+            result.update(status="rejected", step="rights_review",
+                          message="The publication importer rejected this package: " + reasons,
+                          importer_reasons=reasons)
+            add_timeline(result, "importer", "rejected", result["message"])
+        elif key in catalog_keys or key in waiting_keys or key in approved_keys:
+            if key in waiting_keys:
+                result.update(status="scheduled", step="import_queue",
+                              message="The rights and evidence checks passed. The film is in the scheduled release queue.")
+                add_timeline(result, "importer", "scheduled", result["message"])
+            else:
+                result.update(status="ready_to_publish", step="catalogue_generation",
+                              message="The rights and evidence fields passed the importer checks. Waiting for live deployment verification.")
+                add_timeline(result, "importer", "success", result["message"])
+        else:
+            result.update(status="rejected", step="import_queue",
+                          message="The publication importer did not produce an approved, waiting or catalogue record.")
+            add_timeline(result, "importer", "rejected", result["message"])
+    results["updated_at"] = now_iso()
+
+
+def load_json(path, default):
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text("utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return default
+
+
+def save_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", "utf-8")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--phase", choices=("process", "finalize"), default="process")
+    parser.add_argument("--today", help="Override Bangladesh-local date for tests")
+    args = parser.parse_args()
+    results = load_json(RESULTS_PATH, {"contributions": {}})
+    if args.phase == "process":
+        payload = discover_films.fetch_json(INTAKE_URL)
+        records = payload.get("contributions", [])
+        queue = load_json(CANDIDATES_PATH, {"candidates": []})
+        processed, appended = process_records(records, results, queue,
+                                               as_of=date.fromisoformat(args.today) if args.today else date.today())
+        save_json(CANDIDATES_PATH, queue)
+        save_json(RESULTS_PATH, results)
+        print(f"Contribution intake processed: {processed}; release packages added to importer: {appended}.")
+    else:
+        finalize_import_results(results)
+        save_json(RESULTS_PATH, results)
+        rejected = sum(1 for row in results.get("contributions", {}).values() if row.get("status") == "rejected")
+        print(f"Contribution importer results finalized. Rejected contributions: {rejected}.")
+
+
+if __name__ == "__main__":
+    main()
