@@ -59,15 +59,22 @@ async function saveContribution(req,env){
   if(b.rights_attestation!==undefined)details.rights_attestation=b.rights_attestation===true;
   if(type==="torrent"&&!details.magnet_uri&&!details.torrent_url)return json({ok:false,error:"For a torrent contribution, enter a magnet link or HTTPS torrent-file URL."},400);
   if(type==="source"&&!details.source_url)return json({ok:false,error:"For a source contribution, enter its HTTPS page URL."},400);
-  const normalized=title.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
-  if(!normalized)return json({ok:false,error:"Enter a usable movie title."},400);
-  const old=await env.DB.prepare("SELECT id,details_json FROM movie_contributions WHERE normalized_title=?").bind(normalized).first();
+  const baseNormalized=title.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  if(!baseNormalized)return json({ok:false,error:"Enter a usable movie title."},400);
+  const normalized=baseNormalized+(year?"|"+year:"");
+  let old=await env.DB.prepare("SELECT id,details_json FROM movie_contributions WHERE normalized_title=?").bind(normalized).first();
+  if(!old&&year)old=await env.DB.prepare("SELECT id,details_json FROM movie_contributions WHERE normalized_title=? AND (year IS NULL OR year='') ORDER BY created_at DESC LIMIT 1").bind(baseNormalized).first();
   const id=old?.id||crypto.randomUUID();let merged={};
   try{merged=old?JSON.parse(old.details_json||"{}"):{};}catch{}
   merged={...merged,...details};
   const now=new Date().toISOString();
-  await env.DB.prepare("INSERT INTO movie_contributions(id,normalized_title,title,year,details_json,status,created_at,updated_at) VALUES(?,?,?,?,?,'queued',?,?) ON CONFLICT(normalized_title) DO UPDATE SET title=excluded.title,year=CASE WHEN excluded.year IS NOT NULL AND excluded.year<>'' THEN excluded.year ELSE movie_contributions.year END,details_json=excluded.details_json,status='queued',result_message=NULL,updated_at=excluded.updated_at")
-    .bind(id,normalized,title,year,JSON.stringify(merged),now,now).run();
+  if(old){
+    await env.DB.prepare("UPDATE movie_contributions SET normalized_title=?,title=?,year=CASE WHEN ?<>'' THEN ? ELSE year END,details_json=?,status='queued',result_message=NULL,updated_at=? WHERE id=?")
+      .bind(normalized,title,year,year,JSON.stringify(merged),now,id).run();
+  }else{
+    await env.DB.prepare("INSERT INTO movie_contributions(id,normalized_title,title,year,details_json,status,created_at,updated_at) VALUES(?,?,?,?,?,'queued',?,?)")
+      .bind(id,normalized,title,year,JSON.stringify(merged),now,now).run();
+  }
   const fieldsAdded=Object.keys(details).filter(k=>k!=="contribution_type");
   await env.DB.prepare("INSERT INTO movie_contribution_events(id,contribution_id,event_type,status,message,created_at) VALUES(?,?,?,'queued',?,?)")
     .bind(crypto.randomUUID(),id,type,"Contribution received. Added: "+(fieldsAdded.join(", ")||"movie title")+". The next automatic cycle will process it.",now).run();
