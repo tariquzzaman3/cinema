@@ -67,7 +67,52 @@ jobs:
           token="$(openssl rand -hex 32)"
           echo "::add-mask::$token"
           echo "token=$token" >> "$GITHUB_OUTPUT"
+          test "${#token}" -eq 64
           printf '%s' "$token" | npx --yes wrangler@4 secret put CONTRIBUTION_INTAKE_TOKEN
+          # Cloudflare needs a brief propagation window before the new secret
+          # is available to requests routed to the Worker.
+          sleep 3
+      - name: Verify private contribution intake token is active
+        env:
+          CONTRIBUTION_INTAKE_URL: https://cinema.wacher.workers.dev/api/contribution-intake
+          CONTRIBUTION_INTAKE_TOKEN: ${{ steps.intake-token.outputs.token }}
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.error, urllib.request
+          url=os.environ["CONTRIBUTION_INTAKE_URL"]
+          token=os.environ["CONTRIBUTION_INTAKE_TOKEN"]
+          last_status=None
+          last_error=""
+          for attempt in range(1,9):
+              request=urllib.request.Request(
+                  url,
+                  headers={
+                      "Authorization":"Bearer "+token,
+                      "User-Agent":"CinemaWatcherContributionReadiness/1.0"
+                  }
+              )
+              try:
+                  with urllib.request.urlopen(request,timeout=20) as response:
+                      payload=json.load(response)
+                  if payload.get("ok") and isinstance(payload.get("contributions"),list):
+                      print("Private D1 intake authentication succeeded; contribution count on first page:",
+                            len(payload["contributions"]))
+                      break
+                  last_error="Worker returned an unexpected response shape."
+              except urllib.error.HTTPError as exc:
+                  last_status=exc.code
+                  last_error=exc.read(1000).decode("utf-8","replace")
+              except Exception as exc:
+                  last_error=str(exc)
+              if attempt<8:
+                  print(f"Private intake is not ready yet (attempt {attempt}/8, HTTP {last_status}); retrying.")
+                  time.sleep(3)
+          else:
+              raise SystemExit(
+                  f"Private intake authentication did not become ready. "
+                  f"Last HTTP status: {last_status}; response: {last_error[:500]}"
+              )
+          PY
       - name: Process manual movie contributions first
         env:
           TZ: Asia/Dhaka
