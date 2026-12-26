@@ -158,6 +158,16 @@ def package_missing(row, details):
             missing.append(label)
     if not row.get("magnet_uri") and not row.get("torrent_url"):
         missing.append("Magnet link or HTTPS .torrent URL")
+    if row.get("video_rights_status") == "verified_public_domain":
+        year_text = str(row.get("year") or "").strip()
+        cutoff = discover_films.bangladesh_publication_cutoff(date.today())
+        if not re.fullmatch(r"\d{4}", year_text):
+            missing.append("A four-digit publication year is required for the Bangladesh public-domain term screen")
+        elif int(year_text) > cutoff:
+            missing.append(
+                f"The film year is later than the preliminary Bangladesh public-domain cutoff ({cutoff}); "
+                "provide a verified open licence or explicit distribution permission instead of relying on age alone"
+            )
     if row.get("video_rights_status") not in APPROVED_RIGHTS:
         missing.append("Video rights must be verified, not unverified")
     if row.get("audio_rights_status") not in (APPROVED_RIGHTS | {"no_audio"}):
