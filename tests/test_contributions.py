@@ -138,7 +138,7 @@ class ContributionProcessingTests(unittest.TestCase):
         results = {"contributions": {}}
         queue = {"candidates": []}
         processed, appended = contributions.process_records(
-            [record], results, queue, as_of=date(2026, 12, 26],
+            [record], results, queue, as_of=date(2026, 12, 26),
             fetcher=lambda _: (_ for _ in ()).throw(AssertionError("No search should run after the daily query budget is used.")),
             max_title_searches=0,
         )
