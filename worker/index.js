@@ -82,7 +82,7 @@ async function saveContribution(req,env){
   const type=String(b.contribution_type||"title");
   if(!["title","torrent","source","metadata","rights","complete"].includes(type))return json({ok:false,error:"Choose a valid contribution type."},400);
   const urlFields=["source_url","poster_url","subtitle_url","rights_evidence_url","video_rights_evidence_url","audio_rights_evidence_url","restoration_rights_evidence_url","distribution_rights_evidence_url","source_access_evidence_url"];
-  const textFields=["director","language","category","description","source_name","audio_track_description","video_rights_status","audio_rights_status","restoration_rights_status","distribution_scope","source_access_status","file_name","file_sha256","license","release_date","notes"];
+  const textFields=["director","language","category","tags","description","source_name","audio_track_description","video_rights_status","audio_rights_status","restoration_rights_status","distribution_scope","source_access_status","file_name","file_sha256","license","release_date","notes"];
   const details={contribution_type:type};
   for(const key of textFields){if(b[key]!==undefined&&String(b[key]).trim())details[key]=String(b[key]).trim().slice(0,key==="description"||key==="notes"?3000:1000);}
   for(const key of urlFields){if(b[key]!==undefined&&String(b[key]).trim()){const value=String(b[key]).trim();details[key]=value.slice(0,2000);}}
