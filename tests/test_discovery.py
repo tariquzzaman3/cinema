@@ -151,12 +151,29 @@ class DiscoveryTests(unittest.TestCase):
             source_fetcher=source_fetch, sleeper=lambda _: None, max_new=2, max_searches=2,
         )
         decoded_urls = [unquote(url) for url in urls]
-        self.assertTrue(any('title:("' in url for url in decoded_urls))
+        self.assertTrue(any('title:(' in url and "title:" in url for url in decoded_urls))
         self.assertIn("Elephants Dream", [x["title"] for x in added])
         candidate = added[0]
         self.assertTrue(any(x["source_name"] == "Open-source films" for x in candidate["discovery_sources"]))
         self.assertTrue(candidate["candidate_torrent_urls"])
         self.assertEqual(candidate["review_status"], "needs_human_rights_review")
+
+
+    def test_licensed_sample_torrents_are_added_as_direct_review_candidates(self):
+        state = {"seen_identifiers": [], "source_leads_refreshed_on": "2026-12-26"}
+        queue = {"candidates": []}
+        added = discover_films.discover(
+            date(2026, 12, 26), state, queue,
+            fetcher=lambda _: {"response": {"docs": []}},
+            source_fetcher=lambda _: {"parse": {"text": ""}},
+            sleeper=lambda _: None, max_new=2, max_searches=1,
+        )
+        self.assertEqual([x["title"] for x in added], ["Sintel", "Tears of Steel"])
+        self.assertTrue(all(x["candidate_torrent_urls"] for x in added))
+        self.assertTrue(all(x["license_claim_type"] == "source_listed" for x in added))
+        self.assertTrue(all(x["review_status"] == "needs_human_rights_review" for x in added))
+        self.assertTrue(all(x["declared_license_url"].endswith("/by/3.0/") for x in added))
+        self.assertEqual(state["last_run_added"], 2)
 
     def test_daily_limit_is_shared_across_multiple_runs(self):
         def fake_fetch(url):
