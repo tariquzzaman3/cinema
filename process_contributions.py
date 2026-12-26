@@ -131,7 +131,7 @@ def package_row(item):
     }
 
 
-def package_missing(row, details):
+def package_missing(row, details, as_of=None):
     missing = []
     if details.get("rights_attestation") is not True:
         missing.append("Confirm the exact video, soundtrack, restoration and Bangladesh distribution rights.")
@@ -160,7 +160,7 @@ def package_missing(row, details):
         missing.append("Magnet link or HTTPS .torrent URL")
     if row.get("video_rights_status") == "verified_public_domain":
         year_text = str(row.get("year") or "").strip()
-        cutoff = discover_films.bangladesh_publication_cutoff(date.today())
+        cutoff = discover_films.bangladesh_publication_cutoff(as_of or date.today())
         if not re.fullmatch(r"\d{4}", year_text):
             missing.append("A four-digit publication year is required for the Bangladesh public-domain term screen")
         elif int(year_text) > cutoff:
@@ -326,7 +326,7 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
             continue
 
         row = package_row(item)
-        missing = package_missing(row, details)
+        missing = package_missing(row, details, as_of)
         attested = details.get("rights_attestation") is True
         is_release_package = kind in {"rights", "complete"} or attested
 
