@@ -34,6 +34,54 @@ def valid_release_details():
 
 
 class ContributionProcessingTests(unittest.TestCase):
+    def test_public_catalogue_record_excludes_magnet_and_private_rights_evidence(self):
+        row = {
+            "title": "Private Evidence Film",
+            "year": "1930",
+            "language": "English",
+            "director": "Example Director",
+            "category": "Drama",
+            "tags": ["Classic", "Silent"],
+            "description": "Display description.",
+            "poster_url": "https://example.org/poster.jpg",
+            "subtitle_url": "https://example.org/subtitle.vtt",
+            "license": "CC BY 4.0",
+            "release_date": "2026-12-27",
+            "magnet_uri": "magnet:?xt=urn:btih:" + "a" * 40,
+            "torrent_url": "https://example.org/movie.torrent",
+            "video_rights_evidence_url": "https://private.example.org/video",
+            "audio_rights_evidence_url": "https://private.example.org/audio",
+            "distribution_rights_evidence_url": "https://private.example.org/territory",
+            "source_access_evidence_url": "https://private.example.org/access",
+            "file_sha256": "f" * 64,
+            "file_name": "private-edition.mp4",
+            "notes": "Private notes must not be public.",
+            "distribution_scope": "Bangladesh only",
+            "source_access_status": "manual_only",
+        }
+        public = contributions.public_movie_record(row)
+        self.assertEqual(public["title"], "Private Evidence Film")
+        self.assertEqual(public["tags"], ["Classic", "Silent"])
+        for private_key in (
+            "magnet_uri", "torrent_url", "video_rights_evidence_url",
+            "audio_rights_evidence_url", "distribution_rights_evidence_url",
+            "source_access_evidence_url", "file_sha256", "file_name", "notes",
+            "distribution_scope", "source_access_status",
+        ):
+            self.assertNotIn(private_key, public)
+
+    def test_import_fingerprint_matches_expected_worker_format(self):
+        row = {
+            "title": "Fingerprint Film",
+            "year": "1930",
+            "magnet_uri": "magnet:?xt=urn:btih:" + "b" * 40,
+            "source_url": "https://example.org/source",
+        }
+        expected = "import-" + __import__("hashlib").sha256(
+            "|".join([row["title"], row["year"], row["magnet_uri"], row["source_url"]]).encode("utf-8")
+        ).hexdigest()[:32]
+        self.assertEqual(contributions.import_fingerprint(row), expected)
+
     def test_magnet_validation_requires_a_bit_torrent_info_hash(self):
         self.assertTrue(contributions.valid_magnet("magnet:?xt=urn:btih:" + "a" * 40))
         self.assertFalse(contributions.valid_magnet("magnet:?dn=Example"))
