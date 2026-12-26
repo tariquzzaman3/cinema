@@ -57,11 +57,19 @@ FIELDS = [
     "license",
     "notes",
     "release_date",
+    "director",
+    "category",
+    "tags",
+    "description",
+    "poster_url",
+    "subtitle_url",
 ]
 
 
 def clean(row):
-    return {field: (row.get(field) or "").strip() for field in FIELDS}
+    cleaned = {field: (row.get(field) or "").strip() for field in FIELDS}
+    cleaned["tags"] = [tag.strip() for tag in cleaned.get("tags", "").split(",") if tag.strip()]
+    return cleaned
 
 
 def check_rights(row, field, allowed_statuses, label, reasons):

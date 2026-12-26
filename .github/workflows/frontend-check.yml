@@ -7,6 +7,7 @@ on:
       - "tests/player-*.test.mjs"
       - "tests/test_*.py"
       - "discover_films.py"
+      - "process_contributions.py"
       - "importer.py"
       - "input/movies.csv"
       - ".github/workflows/discover-films.yml"
@@ -41,6 +42,8 @@ jobs:
           node --check site/app.js
           node --check site/player-utils.js
           node --check site/sw.js
+          node --check site/record-room.js
+          node --check worker/index.js
       - name: Run player regression tests
         run: node --test tests/player-*.test.mjs
       - name: Validate catalogue and PWA manifest JSON
