@@ -108,6 +108,46 @@ class ContributionProcessingTests(unittest.TestCase):
         self.assertEqual(queue["candidates"][0]["magnet_uri"], record["details"]["magnet_uri"])
         self.assertIn("not downloaded", queue["candidates"][0]["screening_note"])
 
+    def test_source_page_contribution_is_recorded_as_research_lead(self):
+        record = {
+            "id": "source-c1", "title": "Source Film", "year": "1940",
+            "updated_at": "2026-12-26T10:00:00Z",
+            "details": {
+                "contribution_type": "source",
+                "source_name": "Official archive",
+                "source_url": "https://archive.example.org/film/source-film",
+            },
+        }
+        results = {"contributions": {}}
+        queue = {"candidates": []}
+        contributions.process_records(
+            [record], results, queue, as_of=date(2026, 12, 26),
+            fetcher=lambda _: (_ for _ in ()).throw(AssertionError("Source leads must not be treated as title-only searches.")),
+        )
+        result = results["contributions"]["source-c1"]
+        self.assertEqual(result["status"], "needs_more_information")
+        self.assertEqual(queue["candidates"][0]["source_url"], record["details"]["source_url"])
+        self.assertIn("not been scraped", queue["candidates"][0]["screening_note"])
+
+    def test_title_contribution_waits_when_daily_search_budget_is_used(self):
+        record = {
+            "id": "queued-c1", "title": "Queued Film", "year": "1930",
+            "updated_at": "2026-12-26T10:00:00Z",
+            "details": {"contribution_type": "title"},
+        }
+        results = {"contributions": {}}
+        queue = {"candidates": []}
+        processed, appended = contributions.process_records(
+            [record], results, queue, as_of=date(2026, 12, 26],
+            fetcher=lambda _: (_ for _ in ()).throw(AssertionError("No search should run after the daily query budget is used.")),
+            max_title_searches=0,
+        )
+        result = results["contributions"]["queued-c1"]
+        self.assertEqual((processed, appended), (1, 0))
+        self.assertEqual(result["status"], "queued")
+        self.assertIn("next automatic search slot", result["message"])
+        self.assertEqual(results["last_manual_title_searches"], 0)
+
     def test_complete_attested_package_is_sent_to_importer(self):
         with tempfile.TemporaryDirectory() as temporary:
             input_path = Path(temporary) / "movies.csv"
