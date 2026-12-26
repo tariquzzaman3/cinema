@@ -216,7 +216,7 @@ if(p==="/contributions"&&req.method==="GET"){
   ]);
   const eventMap=new Map();
   for(const event of events.results||[]){if(!eventMap.has(event.contribution_id))eventMap.set(event.contribution_id,[]);eventMap.get(event.contribution_id).push(event);}
-  const contributions=(rows.results||[]).map(row=>{
+  const contributions=await Promise.all((rows.results||[]).map(async row=>{
     let details={};try{details=JSON.parse(row.details_json||"{}");}catch{}
     const result=results.contributions?.[row.id]||{};
     let status=result.status||row.status||"queued",message=result.message||row.result_message||"Waiting for automatic processing.";
@@ -232,7 +232,7 @@ if(p==="/contributions"&&req.method==="GET"){
     }
     const timeline=[...(eventMap.get(row.id)||[]),...(Array.isArray(result.timeline)?result.timeline:[])];
     return {id:row.id,title:row.title,year:row.year,details,status,message,result,created_at:row.created_at,updated_at:row.updated_at,timeline};
-  });
+  }));
   for(const item of contributions){
     const mapped=contributionStatus({status:item.status});
     await recordMovie(env,{id:"contribution-"+item.id,title:item.title,year:item.year,source:"manual",step:mapped.step,state:mapped.state,message:item.message,run_id:item.result.run_id,run_url:item.result.run_url});
