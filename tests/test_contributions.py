@@ -108,6 +108,23 @@ class ContributionProcessingTests(unittest.TestCase):
         self.assertEqual(queue["candidates"][0]["magnet_uri"], record["details"]["magnet_uri"])
         self.assertIn("did not download the video", queue["candidates"][0]["screening_note"])
 
+    def test_invalid_magnet_is_rejected_with_a_history_reason(self):
+        record = {
+            "id": "bad-magnet", "title": "Broken Magnet Film", "year": "1940",
+            "updated_at": "2026-12-26T10:00:00Z",
+            "details": {"contribution_type": "torrent", "magnet_uri": "magnet:?dn=missing-info-hash"},
+        }
+        results = {"contributions": {}}
+        queue = {"candidates": []}
+        contributions.process_records(
+            [record], results, queue, as_of=date(2026, 12, 26)
+        )
+        result = results["contributions"]["bad-magnet"]
+        self.assertEqual(result["status"], "rejected")
+        self.assertIn("valid BitTorrent info hash", result["message"])
+        self.assertTrue(result["timeline"])
+        self.assertFalse(queue["candidates"])
+
     def test_source_page_contribution_is_recorded_as_research_lead(self):
         record = {
             "id": "source-c1", "title": "Source Film", "year": "1940",
