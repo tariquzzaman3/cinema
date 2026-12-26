@@ -100,6 +100,9 @@ async function saveContribution(req,env){
   try{merged=old?JSON.parse(old.details_json||"{}"):{};}catch{}
   try{priorResult=old?.result_json?JSON.parse(old.result_json):null;}catch{}
   merged={...merged,...details};
+  const rightsSensitiveFields=["source_url","magnet_uri","torrent_url","video_rights_status","video_rights_evidence_url","audio_track_description","audio_rights_status","audio_rights_evidence_url","restoration_rights_status","restoration_rights_evidence_url","distribution_scope","distribution_rights_evidence_url","source_access_status","source_access_evidence_url","file_name","file_sha256"];
+  const rightsEvidenceChanged=rightsSensitiveFields.some(key=>b[key]!==undefined&&String(b[key]).trim()!=="");
+  if(rightsEvidenceChanged||type==="rights"||type==="complete")merged.rights_attestation=details.rights_attestation===true;
   const now=new Date().toISOString();
   if(priorResult){
     priorResult.status="queued";
