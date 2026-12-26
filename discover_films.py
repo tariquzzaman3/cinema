@@ -114,16 +114,26 @@ def extract_year(value):
 
 
 def is_candidate_license(value):
-    text = str(value or "").strip().lower().rstrip("/")
-    return any(text == prefix or text.startswith(prefix + "?") for prefix in ALLOWED_LICENSES)
+    text = str(value or "").strip().lower().split("?", 1)[0].split("#", 1)[0].rstrip("/")
+    allowed = ("https://" + prefix for prefix in ALLOWED_LICENSES)
+    allowed_http = ("http://" + prefix for prefix in ALLOWED_LICENSES)
+    return text in set(allowed) | set(allowed_http)
 
 
 def is_reusable_license_label(value):
-    """Accept only list labels that indicate CC0, CC BY or CC BY-SA."""
-    text = str(value or "").lower().replace(" ", "")
-    if not text or "nc" in text or "nd" in text:
+    """Accept only CC0, public-domain, CC BY or CC BY-SA list labels."""
+    text = re.sub(r"[^a-z0-9-]+", "", str(value or "").lower())
+    if not text or "noncommercial" in text or "noderivatives" in text:
         return False
-    return "cc0" in text or "publicdomain" in text or bool(re.search(r"\bby(?:-sa)?\b", text))
+    # Reject the compact Creative Commons abbreviations for NC / ND variants.
+    if "nc" in text or "nd" in text:
+        return False
+    return (
+        text.startswith("cc0")
+        or text.startswith("publicdomain")
+        or text.startswith("by")
+        or text.startswith("ccby")
+    )
 
 
 def video_files(files):
