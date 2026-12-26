@@ -39,13 +39,15 @@ async function readImported(env,path){const a=await env.ASSETS.fetch(new Request
 async function readCandidates(env){const a=await env.ASSETS.fetch(new Request(new URL("/data/discovery-candidates.json","https://assets.invalid")));if(!a.ok)return[];const d=await a.json();return Array.isArray(d.candidates)?d.candidates:[];}
 async function contributionIntake(req,env){
   if(!env.CONTRIBUTION_INTAKE_TOKEN||!safeEqual(req.headers.get("Authorization")||"","Bearer "+env.CONTRIBUTION_INTAKE_TOKEN))return json({ok:false,error:"Contribution intake is not authorized."},401);
-  const r=await env.DB.prepare("SELECT id,title,year,details_json,result_json,created_at,updated_at FROM movie_contributions ORDER BY updated_at DESC LIMIT 200").all();
-  return json({ok:true,contributions:(r.results||[]).map(x=>{
+  const cursor=new URL(req.url).searchParams.get("cursor")||"";
+  const r=await env.DB.prepare("SELECT id,title,year,details_json,result_json,created_at,updated_at FROM movie_contributions WHERE id>? ORDER BY id ASC LIMIT 100").bind(cursor).all();
+  const rows=r.results||[];
+  return json({ok:true,contributions:rows.map(x=>{
     let details={},result=null;
     try{details=JSON.parse(x.details_json||"{}");}catch{}
     try{result=x.result_json?JSON.parse(x.result_json):null;}catch{}
     return{id:x.id,title:x.title,year:x.year,details,result,created_at:x.created_at,updated_at:x.updated_at};
-  })});
+  }),next_cursor:rows.length===100?rows[rows.length-1].id:null});
 }
 async function writeContributionResults(req,env){
   if(!env.CONTRIBUTION_INTAKE_TOKEN||!safeEqual(req.headers.get("Authorization")||"","Bearer "+env.CONTRIBUTION_INTAKE_TOKEN))return json({ok:false,error:"Contribution results are not authorized."},401);
