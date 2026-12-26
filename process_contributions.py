@@ -39,14 +39,14 @@ RESTORATION_STATUSES = APPROVED_RIGHTS | {"not_applicable", "unverified", "rejec
 SOURCE_ACCESS_STATUSES = {"manual_only", "automation_allowed", "permission_granted", "not_checked", "prohibited"}
 
 IMPORT_FIELDS = [
-    "title", "year", "language", "director", "category", "tags", "description",
-    "poster_url", "subtitle_url", "source_name", "source_url", "torrent_url",
+    "title", "year", "language", "source_name", "source_url", "torrent_url",
     "magnet_uri", "video_rights_status", "video_rights_evidence_url",
     "audio_track_description", "audio_rights_status", "audio_rights_evidence_url",
     "restoration_rights_status", "restoration_rights_evidence_url",
     "distribution_scope", "distribution_rights_evidence_url", "source_access_status",
     "source_access_evidence_url", "file_name", "file_sha256", "license", "notes",
-    "release_date",
+    "release_date", "director", "category", "tags", "description", "poster_url",
+    "subtitle_url",
 ]
 
 
