@@ -269,8 +269,25 @@ if(p==="/contributions"&&req.method==="GET"){
         Promise.all(catalog.map(exactMatch)).then(values=>values.some(Boolean)),
         Promise.all(waiting.map(exactMatch)).then(values=>values.some(Boolean))
       ]);
-      if(isLive){status="published";message="Verified: the matching movie record is present in the live catalogue.";}
-      else if(isWaiting){status="scheduled";message="The importer approved the matching record. It is in the scheduled release queue.";}
+      if(isLive){
+        status="published";
+        message="Verified: the matching movie record is present in the live catalogue.";
+        if(result.status!=="published"){
+          const createdAt=new Date().toISOString();
+          const event={step:"publication_verification",status:"published",message,created_at:createdAt};
+          result={...result,status:"published",step:"publication_verification",message,timeline:[...(Array.isArray(result.timeline)?result.timeline:[]),event].slice(-50)};
+          await env.DB.prepare("UPDATE movie_contributions SET status='published',result_message=?,result_json=? WHERE id=?").bind(message,JSON.stringify(result),row.id).run();
+        }
+      }else if(isWaiting){
+        status="scheduled";
+        message="The importer approved the matching record. It is in the scheduled release queue.";
+        if(result.status!=="scheduled"){
+          const createdAt=new Date().toISOString();
+          const event={step:"import_queue",status:"scheduled",message,created_at:createdAt};
+          result={...result,status:"scheduled",step:"import_queue",message,timeline:[...(Array.isArray(result.timeline)?result.timeline:[]),event].slice(-50)};
+          await env.DB.prepare("UPDATE movie_contributions SET status='scheduled',result_message=?,result_json=? WHERE id=?").bind(message,JSON.stringify(result),row.id).run();
+        }
+      }
     }
     const timeline=[...(eventMap.get(row.id)||[]),...(Array.isArray(result.timeline)?result.timeline:[])];
     return {id:row.id,title:row.title,year:row.year,details,status,message,result,created_at:row.created_at,updated_at:row.updated_at,timeline};
