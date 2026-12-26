@@ -316,7 +316,7 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
                 if not stable_missing and not hard_rejection(item.get("details") or {}):
                     if not stable_row.get("magnet_uri") and stable_row.get("torrent_url"):
                         stable_row["magnet_uri"] = stable_row["torrent_url"]
-                    append_release_row(stable_row)
+                    appended += int(append_release_row(stable_row))
             continue
 
         result = {
