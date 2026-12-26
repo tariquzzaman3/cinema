@@ -323,6 +323,10 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
                 result.update(status="needs_more_information", step="rights_review", message=message, missing_fields=missing)
                 add_timeline(result, "eligibility", "needs_more_information", message, links=[])
             else:
+                # The browser player accepts a torrent identifier; WebTorrent can
+                # fetch a public .torrent URL in the same field when no magnet exists.
+                if not row.get("magnet_uri") and row.get("torrent_url"):
+                    row["magnet_uri"] = row["torrent_url"]
                 try:
                     added = append_release_row(row)
                     fingerprint = hashlib.sha256("|".join([
