@@ -61,9 +61,10 @@ Cinema Watcher uses these sources as discovery leads, not as legal clearance:
 - Wikipedia's [List of open-source films](https://en.wikipedia.org/wiki/List_of_open-source_films): title and licence-label leads. CC BY / CC BY-SA / CC0 labels are only clues; verify the original rights-holder's exact licence.
 - Wikipedia's [List of films in the public domain in the United States](https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States): title leads only. The automated screen only queues titles whose release year also passes the preliminary Bangladesh publication-term filter. A U.S. public-domain claim is not Bangladesh clearance.
 - Blender Studio's [official Open Movies catalogue](https://studio.blender.org/films/): official title leads. Check the exact film's own licence and the exact torrent edition before use.
+- µTorrent's [Licensed Sample Torrents](https://www.utorrent.com/licensed-samples/): direct `.torrent` links for Sintel, Tears of Steel and Big Buck Bunny. The page states CC BY 3.0 for these samples; verify the exact content and rights scope independently.
 - Letterboxd's [Public Domain list](https://letterboxd.com/robbob01/list/public-domain/): manual research reference only. Do not scrape or export the list automatically unless Letterboxd authorises it.
 
-The automated Archive search requires a listed video file and a listed `.torrent` file before placing an item in the candidate queue. The torrent link is a source pointer, not a statement that the uploader owns the rights. Discovery may return no candidates even when a source list contains many titles.
+The automated Archive search requires a listed video file and a listed `.torrent` file before placing an Archive item in the candidate queue. The three direct µTorrent sample links are a separate source path and enter review with their direct torrent URL. The torrent link is a source pointer, not a statement that the uploader owns the rights. Discovery may return no candidates even when a source list contains many titles.
 
 ## 7. Check source access separately from copyright
 
