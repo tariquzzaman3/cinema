@@ -27,6 +27,7 @@ INTAKE_URL = os.environ.get(
 )
 RESULTS_PATH = ROOT / "output" / "contribution-results.json"
 RESULTS_URL = os.environ.get("CONTRIBUTION_RESULTS_URL", "https://cinema.wacher.workers.dev/api/contribution-results")
+CATALOG_SYNC_URL = os.environ.get("CONTRIBUTION_CATALOG_SYNC_URL", "https://cinema.wacher.workers.dev/api/catalog-sync")
 CANDIDATES_PATH = ROOT / "input" / "discovery-candidates.json"
 DISCOVERY_STATE_PATH = ROOT / "input" / "discovery-state.json"
 MOVIES_PATH = ROOT / "input" / "movies.csv"
@@ -638,9 +639,112 @@ def push_contribution_results(results, contribution_ids, token):
     return updated
 
 
+def import_fingerprint(row):
+    raw = "|".join([
+        row.get("title", ""), row.get("year", ""),
+        row.get("magnet_uri") or row.get("torrent_url") or "",
+        row.get("source_url", "")
+    ])
+    return "import-" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
+
+
+def public_movie_record(row):
+    """Return display metadata only; never include torrent links or rights evidence."""
+    tags = row.get("tags") or []
+    if isinstance(tags, str):
+        tags = [tag.strip() for tag in tags.split(",") if tag.strip()]
+    movie = {
+        "title": str(row.get("title") or "")[:200],
+        "year": str(row.get("year") or "")[:4],
+        "language": str(row.get("language") or "")[:80],
+        "director": str(row.get("director") or "")[:200],
+        "category": str(row.get("category") or "Classic")[:80],
+        "tags": [str(tag)[:80] for tag in tags[:30]],
+        "description": str(row.get("description") or "")[:3000],
+        "poster_url": str(row.get("poster_url") or "")[:2000],
+        "subtitle_url": str(row.get("subtitle_url") or "")[:2000],
+        "license": str(row.get("license") or "")[:200],
+        "release_date": str(row.get("release_date") or "")[:10],
+    }
+    for key in ("poster_url", "subtitle_url"):
+        if movie[key] and not valid_https(movie[key]):
+            raise ValueError(f"{key} must be an HTTPS URL before catalogue publication.")
+    if not movie["title"]:
+        raise ValueError("A catalogue record has no title.")
+    return movie
+
+
+def post_catalogue_batch(token, generation_id, movies, finalize=False):
+    payload = json.dumps({
+        "generation_id": generation_id,
+        "movies": movies,
+        "finalize": finalize,
+    }).encode("utf-8")
+    request = Request(
+        CATALOG_SYNC_URL,
+        data=payload,
+        headers={
+            "Authorization": "Bearer " + token,
+            "Content-Type": "application/json",
+            "User-Agent": "CinemaWatcherCatalogueSync/1.0",
+        },
+        method="POST",
+    )
+    with urlopen(request, timeout=40) as response:
+        result = json.loads(response.read().decode("utf-8"))
+    if not result.get("ok"):
+        raise RuntimeError("Worker refused the private catalogue sync request.")
+    return result
+
+
+def sync_published_catalogue(token):
+    """Atomically replace the D1 catalogue; public JSON files contain no torrents."""
+    catalog_path = OUTPUT_PATH / "catalog.json"
+    waiting_path = OUTPUT_PATH / "waiting.json"
+    if not catalog_path.exists() or not waiting_path.exists():
+        raise SystemExit("Importer output is missing; run importer.py before syncing the catalogue.")
+    catalog = load_json(catalog_path, {"movies": []}).get("movies", [])
+    waiting = load_json(waiting_path, {"movies": []}).get("movies", [])
+    generation_id = "gh-" + str(os.environ.get("GITHUB_RUN_ID") or now_iso().replace(":", "").replace("-", ""))
+    public_movies = []
+    safe_waiting = []
+    for row in catalog:
+        movie = public_movie_record(row)
+        magnet = str(row.get("magnet_uri") or row.get("torrent_url") or "").strip()
+        if not (valid_magnet(magnet) or valid_torrent_url(magnet)):
+            raise ValueError("Published record has no valid magnet or HTTPS .torrent URL: " + movie["title"])
+        public_movies.append({
+            "id": import_fingerprint(row),
+            "movie": movie,
+            "magnet_uri": magnet,
+        })
+    for row in waiting:
+        movie = public_movie_record(row)
+        safe_waiting.append({"id": import_fingerprint(row), **movie})
+    stored = 0
+    for offset in range(0, len(public_movies), 25):
+        batch = public_movies[offset:offset + 25]
+        result = post_catalogue_batch(token, generation_id, batch, finalize=False)
+        stored += int(result.get("stored", 0))
+    # This single finalization switches the active catalogue only after all
+    # records were safely written. A failed upload leaves the prior generation live.
+    post_catalogue_batch(token, generation_id, [], finalize=True)
+    safe_catalog = {
+        "movies": [{"id": item["id"], **item["movie"]} for item in public_movies]
+    }
+    save_json(ROOT / "site" / "data" / "catalog.json", safe_catalog)
+    save_json(ROOT / "site" / "data" / "waiting.json", {"movies": safe_waiting})
+    print(
+        f"Private catalogue generation {generation_id} activated in D1: "
+        f"{stored} published movie(s); {len(safe_waiting)} waiting record(s). "
+        "Public JSON contains display metadata only; torrent links remain in D1."
+    )
+    return generation_id, stored, len(safe_waiting)
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--phase", choices=("process", "finalize"), default="process")
+    parser.add_argument("--phase", choices=("process", "finalize", "sync-catalog"), default="process")
     parser.add_argument("--today", help="Override Bangladesh-local date for tests")
     args = parser.parse_args()
     token = os.environ.get("CONTRIBUTION_INTAKE_TOKEN", "")
@@ -679,7 +783,7 @@ def main():
             f"manual title searches used: {results.get('last_manual_title_searches', 0)}; "
             f"daily Archive query budget used: {daily_search_counts[process_day.isoformat()]}/{configured_daily_limit}."
         )
-    else:
+    elif args.phase == "finalize":
         finalize_import_results(results)
         save_json(RESULTS_PATH, results)
         pushed = push_contribution_results(
@@ -687,6 +791,8 @@ def main():
         )
         rejected = sum(1 for row in results.get("contributions", {}).values() if row.get("status") == "rejected")
         print(f"Contribution importer results finalized. Rejected contributions: {rejected}; private results saved to D1: {pushed}.")
+    else:
+        sync_published_catalogue(token)
 
 
 if __name__ == "__main__":
