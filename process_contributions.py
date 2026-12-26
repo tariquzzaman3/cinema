@@ -9,6 +9,7 @@ import argparse
 import csv
 import json
 import os
+import hashlib
 import re
 import sys
 import unicodedata
@@ -264,7 +265,7 @@ def append_release_row(row):
         return False
     with MOVIES_PATH.open("a", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=IMPORT_FIELDS)
-        if not file_exists or not existing:
+        if not file_exists:
             writer.writeheader()
         writer.writerow(row)
     return True
@@ -317,7 +318,13 @@ def process_records(records, results, queue, as_of=None, fetcher=None):
             else:
                 try:
                     added = append_release_row(row)
+                    fingerprint = hashlib.sha256("|".join([
+                        row.get("title", ""), row.get("year", ""),
+                        row.get("magnet_uri") or row.get("torrent_url") or "",
+                        row.get("source_url", "")
+                    ]).encode("utf-8")).hexdigest()[:32]
                     result.update(status="submitted_to_importer", step="import_queue",
+                                  import_id="import-" + fingerprint,
                                   message=("Complete evidence package added to the scheduled publication importer." if added
                                            else "This exact title, edition and source already exist in the publication input; checking its current importer result."),
                                   missing_fields=[])
@@ -429,41 +436,42 @@ def finalize_import_results(results):
     approved = json.loads((OUTPUT_PATH / "approved.json").read_text("utf-8")) if (OUTPUT_PATH / "approved.json").exists() else []
     catalog = json.loads((OUTPUT_PATH / "catalog.json").read_text("utf-8")).get("movies", []) if (OUTPUT_PATH / "catalog.json").exists() else []
     waiting = json.loads((OUTPUT_PATH / "waiting.json").read_text("utf-8")).get("movies", []) if (OUTPUT_PATH / "waiting.json").exists() else []
-    review_map = {_row_key(row): row for row in review_rows}
-    approved_keys = {_row_key(row) for row in approved}
-    catalog_keys = {_row_key(row) for row in catalog}
-    waiting_keys = {_row_key(row) for row in waiting}
+
+    def import_id(row):
+        raw = "|".join([
+            row.get("title", ""), row.get("year", ""),
+            row.get("magnet_uri") or row.get("torrent_url") or "",
+            row.get("source_url", "")
+        ])
+        return "import-" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
+
+    review_map = {import_id(row): row for row in review_rows}
+    approved_ids = {import_id(row) for row in approved}
+    catalog_ids = {import_id(row) for row in catalog}
+    waiting_ids = {import_id(row) for row in waiting}
 
     for contribution_id, result in results.get("contributions", {}).items():
         if result.get("status") != "submitted_to_importer":
             continue
-        candidate = None
-        for row in _read_csv(MOVIES_PATH):
-            if (normalize_title(row.get("title")) == normalize_title(result.get("title"))
-                    and str(row.get("year") or "") == str(result.get("year") or "")):
-                candidate = row
-                break
-        if not candidate:
+        movie_id = result.get("import_id", "")
+        if not movie_id:
             result.update(status="rejected", step="import_queue",
-                          message="The contribution could not be matched to a row in the publication input.")
+                          message="The contribution could not be linked to its importer record.")
             add_timeline(result, "importer", "rejected", result["message"])
-            continue
-        key = _row_key(candidate)
-        if key in review_map:
-            reasons = review_map[key].get("review_reasons") or "The importer rejected this row."
+        elif movie_id in review_map:
+            reasons = review_map[movie_id].get("review_reasons") or "The importer rejected this row."
             result.update(status="rejected", step="rights_review",
                           message="The publication importer rejected this package: " + reasons,
                           importer_reasons=reasons)
             add_timeline(result, "importer", "rejected", result["message"])
-        elif key in catalog_keys or key in waiting_keys or key in approved_keys:
-            if key in waiting_keys:
-                result.update(status="scheduled", step="import_queue",
-                              message="The rights and evidence checks passed. The film is in the scheduled release queue.")
-                add_timeline(result, "importer", "scheduled", result["message"])
-            else:
-                result.update(status="ready_to_publish", step="catalogue_generation",
-                              message="The rights and evidence fields passed the importer checks. Waiting for live deployment verification.")
-                add_timeline(result, "importer", "success", result["message"])
+        elif movie_id in waiting_ids:
+            result.update(status="scheduled", step="import_queue",
+                          message="The rights and evidence checks passed. The film is in the scheduled release queue.")
+            add_timeline(result, "importer", "scheduled", result["message"])
+        elif movie_id in catalog_ids or movie_id in approved_ids:
+            result.update(status="ready_to_publish", step="catalogue_generation",
+                          message="The required importer checks passed. The film is ready for catalogue deployment.")
+            add_timeline(result, "importer", "success", result["message"])
         else:
             result.update(status="rejected", step="import_queue",
                           message="The publication importer did not produce an approved, waiting or catalogue record.")
