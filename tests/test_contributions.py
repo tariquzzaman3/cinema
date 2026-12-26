@@ -148,6 +148,25 @@ class ContributionProcessingTests(unittest.TestCase):
         self.assertIn("next automatic search slot", result["message"])
         self.assertEqual(results["last_manual_title_searches"], 0)
 
+    def test_recent_public_domain_year_claim_requires_another_rights_basis(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            input_path = Path(temporary) / "movies.csv"
+            record = {
+                "id": "c-pd-1966", "title": "Recent Public Domain Claim", "year": "1966",
+                "updated_at": "2026-12-26T10:00:00Z", "details": valid_release_details(),
+            }
+            results = {"contributions": {}}
+            queue = {"candidates": []}
+            with patch.object(contributions, "MOVIES_PATH", input_path):
+                contributions.process_records(
+                    [record], results, queue, as_of=date(2026, 12, 26)
+                )
+            result = results["contributions"]["c-pd-1966"]
+            self.assertEqual(result["status"], "needs_more_information")
+            self.assertTrue(any("preliminary Bangladesh public-domain cutoff" in value
+                                for value in result["missing_fields"]))
+            self.assertFalse(input_path.exists())
+
     def test_complete_attested_package_is_sent_to_importer(self):
         with tempfile.TemporaryDirectory() as temporary:
             input_path = Path(temporary) / "movies.csv"
