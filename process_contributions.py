@@ -94,6 +94,9 @@ def hard_rejection(details):
             return label
     if str(details.get("source_access_status", "")).casefold() == "prohibited":
         return "The source terms explicitly prohibit the proposed access method."
+    source_url = str(details.get("source_url") or "").strip()
+    if source_url and not valid_https(source_url):
+        return "The submitted source page is not a valid HTTPS URL."
     scope = str(details.get("distribution_scope", "")).strip().casefold()
     if scope and scope != "bangladesh only":
         return "The submitted distribution scope is not Bangladesh only."
