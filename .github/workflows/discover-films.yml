@@ -5,6 +5,10 @@ on:
     # Every 8 hours (06:00, 14:00, and 22:00 Bangladesh time; GitHub cron is UTC).
     - cron: "0 */8 * * *"
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Deploy Cinema Watcher to Cloudflare"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
@@ -15,6 +19,7 @@ concurrency:
 
 jobs:
   discover:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
