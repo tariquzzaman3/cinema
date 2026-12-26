@@ -187,7 +187,7 @@ class ContributionProcessingTests(unittest.TestCase):
         )
         result = results["contributions"]["bad-torrent-url"]
         self.assertEqual(result["status"], "rejected")
-        self.assertIn("HTTPS .torrent file URL", result["message"])
+        self.assertIn("must be HTTPS and point to a .torrent file", result["message"])
         self.assertTrue(result["timeline"])
         self.assertFalse(queue["candidates"])
 
