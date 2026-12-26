@@ -138,7 +138,9 @@ jobs:
           if [ "$settings_status" = "200" ]; then
             python -m json.tool /tmp/cinema-settings.json > /dev/null
           elif [ "$settings_status" = "451" ]; then
-            grep -qi 'available only in Bangladesh' /tmp/cinema-settings.json
+            echo "Public settings must be available to scheduled GitHub Actions runners; received HTTP 451."
+            cat /tmp/cinema-settings.json
+            exit 1
           else
             cat /tmp/cinema-settings.json; exit 1
           fi

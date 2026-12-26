@@ -53,6 +53,20 @@ Examples of why local checks matter:
 
 These sources are starting points, not a legal clearance for a particular file.
 
+## 7. Discovery sources and automated access
+
+Cinema Watcher uses these sources as discovery leads, not as legal clearance:
+
+- Internet Archive: searches metadata for allowlisted uploader-declared licences and records an item only when a public video file and an Archive `.torrent` file are both listed.
+- Wikipedia's [List of open-source films](https://en.wikipedia.org/wiki/List_of_open-source_films): title and licence-label leads. CC BY / CC BY-SA / CC0 labels are only clues; verify the original rights-holder's exact licence.
+- Wikipedia's [List of films in the public domain in the United States](https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States): title leads only. The automated screen only queues titles whose release year also passes the preliminary Bangladesh publication-term filter. A U.S. public-domain claim is not Bangladesh clearance.
+- Blender Studio's [official Open Movies catalogue](https://studio.blender.org/films/): official title leads. Check the exact film's own licence and the exact torrent edition before use.
+- µTorrent's [Licensed Sample Torrents](https://www.utorrent.com/licensed-samples/): direct `.torrent` links for Sintel, Tears of Steel and Big Buck Bunny. The page states CC BY 3.0 for these samples; verify the exact content and rights scope independently.
+- Letterboxd's [Public Domain list](https://letterboxd.com/robbob01/list/public-domain/): manual research reference only. Do not scrape or export the list automatically unless Letterboxd authorises it.
+- For title-by-title human checks, Archive 07 also provides links to the [Library of Congress film/video catalogue](https://www.loc.gov/film-and-videos/), the [National Archives Catalog](https://catalog.archives.gov/), the [U.S. Copyright Office Public Records System](https://publicrecords.copyright.gov/), and the [Bangladesh Copyright Office](https://copyrightoffice.gov.bd/). These are research entry points, not automatic determinations. The National Archives API requires an API key and its terms say not to cache/store returned content; Cinema Watcher therefore provides the manual catalogue link instead of querying or storing NARA records.
+
+The automated Archive search requires a listed video file and a listed `.torrent` file before placing an Archive item in the candidate queue. The three direct µTorrent sample links are a separate source path and enter review with their direct torrent URL. The torrent link is a source pointer, not a statement that the uploader owns the rights. Discovery may return no candidates even when a source list contains many titles.
+
 ## 7. Check source access separately from copyright
 
 Copyright permission and permission to automate a website are different questions.
@@ -77,7 +91,7 @@ The importer only places a row in `approved.json` when all of these are present:
 - source-access status and supporting evidence;
 - a scheduled `release_date` in YYYY-MM-DD format. The importer enforces a maximum of two approved films per date.
 
-The daily discovery job can add up to two Internet Archive leads to `input/discovery-candidates.json`. Its date and uploader-declared licence filters are not legal clearance. The candidate queue is not used by the public catalogue. Only manually reviewed rows in `input/movies.csv` can pass the importer.
+The scheduled discovery job can add up to two torrent-backed candidates per day. It uses Internet Archive searches plus title leads from the two Wikipedia lists and Blender Studio. It does not scrape Letterboxd. An item needs a listed video and .torrent file, but the uploader-declared licence and list entries are not legal clearance. The candidate queue is not used by the public catalogue. Only manually reviewed rows in `input/movies.csv` can pass the importer.
 
 The importer checks that fields exist and have valid formats. A human must still verify that the evidence is authentic, relevant, and covers the exact file and intended distribution. Never treat a successful GitHub Actions run as legal approval.
 

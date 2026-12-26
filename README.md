@@ -9,7 +9,7 @@ Cinema Watcher is a free, installable web app for watching films cleared for dis
 - The PWA shell and player are implemented.
 - The player passed the final live Sintel playback test and automated browser-behaviour regression tests. The temporary test route has been removed.
 - The public catalogue is intentionally empty. A film is added only after a human has verified the exact media file, all video/audio/restoration rights, Bangladesh-only distribution permission, and source-access permission.
-- Automated discovery runs every 8 hours and finds at most one old-film candidate per run. Candidates are never auto-approved. Fully rights-cleared films are scheduled at a maximum of two per day; additional passed films are assigned the next available publication date and kept in `output/waiting.json` until their release date.
+- Automated discovery runs every 8 hours. It searches Internet Archive for items with both a video file and a `.torrent` file, and uses Wikipedia open-source/public-domain lists plus Blender Studio’s official Open Movies catalogue as title leads. Letterboxd is manual-only because its terms restrict automated scraping. Discovery can add at most two candidates per day; candidates are never auto-approved. Fully rights-cleared films are scheduled at a maximum of two per day; additional passed films are assigned the next available publication date and kept in `output/waiting.json` until their release date.
 - Häxan and Big Buck Bunny remain in the review queue. Do not publish them from the current records.
 
 ## Free hosting and deployment
@@ -52,7 +52,7 @@ The importer uses Python's standard library and a manually prepared CSV:
 - `output/review.csv` — incomplete, unverified, or over-limit entries.
 - `input/discovery-candidates.json` — daily old-film discovery leads; never public catalogue entries.
 
-It does not scrape websites or download torrents. A public torrent link is not permission to scrape, mirror, rehost, or redistribute a film.
+Discovery reads Wikipedia pages through the Wikimedia parse API and reads the official Blender Open Movies title catalogue. It does not scrape Letterboxd. It does not download or store movie video files; it only records public `.torrent` URLs for human review. The µTorrent Licensed Sample Torrents page is also used for its three named Blender samples. Archive 07 also provides manual title-search links for the Library of Congress, National Archives Catalog, U.S. Copyright Office Public Records System, and Bangladesh Copyright Office. A public torrent link is not permission to mirror, rehost, or redistribute a film.
 
 ## Website and player
 

@@ -32,14 +32,23 @@ jobs:
         run: |
           python - <<'PY'
           import json, os, urllib.request
-          with urllib.request.urlopen("https://cinema.wacher.workers.dev/api/public-settings", timeout=20) as response:
-              settings=json.load(response)
+          settings={"dailySearchLimit":2,"dailyQueryLimit":2}
+          try:
+              request=urllib.request.Request(
+                  "https://cinema.wacher.workers.dev/api/public-settings",
+                  headers={"User-Agent":"CinemaWatcherDiscovery/1.0"}
+              )
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  settings.update(json.load(response))
+          except Exception as exc:
+              # A temporary settings endpoint problem must not stop discovery.
+              print(f"WARNING: could not read public settings ({exc}); using safe defaults.")
           candidate_limit=max(1,min(10,int(settings.get("dailySearchLimit",2))))
           query_limit=max(1,min(10,int(settings.get("dailyQueryLimit",2))))
           with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as output:
               output.write(f"daily_search_limit={candidate_limit}\n")
               output.write(f"daily_query_limit={query_limit}\n")
-          print(f"Daily candidate limit: {candidate_limit}; archive search-query limit: {query_limit}")
+          print(f"Daily candidate limit: {candidate_limit}; Archive search-query limit: {query_limit}")
           PY
       - name: Discover candidates within the daily limits
         env:
