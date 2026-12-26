@@ -55,7 +55,7 @@ async function saveContribution(req,env){
   const details={contribution_type:type};
   for(const key of textFields){if(b[key]!==undefined&&String(b[key]).trim())details[key]=String(b[key]).trim().slice(0,key==="description"||key==="notes"?3000:1000);}
   for(const key of urlFields){if(b[key]!==undefined&&String(b[key]).trim()){const value=String(b[key]).trim();if(!https(value))return json({ok:false,error:key.replaceAll("_"," ")+" must use an HTTPS URL."},400);details[key]=value.slice(0,2000);}}
-  if(b.magnet_uri!==undefined&&String(b.magnet_uri).trim()){const value=String(b.magnet_uri).trim();if(!validMagnet(value))return json({ok:false,error:"Enter a valid magnet link containing a BitTorrent info hash."},400);details.magnet_uri=value.slice(0,4000);}
+  if(b.magnet_uri!==undefined&&String(b.magnet_uri).trim()){details.magnet_uri=String(b.magnet_uri).trim().slice(0,4000);}
   if(b.rights_attestation!==undefined)details.rights_attestation=b.rights_attestation===true;
   if(type==="torrent"&&!details.magnet_uri&&!details.torrent_url)return json({ok:false,error:"For a torrent contribution, enter a magnet link or HTTPS torrent-file URL."},400);
   if(type==="source"&&!details.source_url)return json({ok:false,error:"For a source contribution, enter its HTTPS page URL."},400);
