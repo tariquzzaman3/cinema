@@ -68,6 +68,7 @@ jobs:
           TZ: Asia/Dhaka
           CONTRIBUTION_INTAKE_URL: https://cinema.wacher.workers.dev/api/contribution-intake
           CONTRIBUTION_INTAKE_TOKEN: ${{ steps.intake-token.outputs.token }}
+          CONTRIBUTION_RESULTS_URL: https://cinema.wacher.workers.dev/api/contribution-results
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_SERVER_URL: ${{ github.server_url }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -83,6 +84,8 @@ jobs:
         env:
           TZ: Asia/Dhaka
           MAX_DAILY_RELEASES: ${{ steps.discovery-settings.outputs.daily_release_limit }}
+          CONTRIBUTION_INTAKE_TOKEN: ${{ steps.intake-token.outputs.token }}
+          CONTRIBUTION_RESULTS_URL: https://cinema.wacher.workers.dev/api/contribution-results
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_SERVER_URL: ${{ github.server_url }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -98,16 +101,16 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp input/discovery-candidates.json site/data/discovery-candidates.json
-          git add input/discovery-state.json input/discovery-candidates.json input/movies.csv site/data/discovery-candidates.json site/data/contribution-results.json site/data/catalog.json site/data/waiting.json
+          git add input/discovery-state.json input/discovery-candidates.json site/data/discovery-candidates.json site/data/catalog.json site/data/waiting.json
           if git diff --cached --quiet; then
-            echo "No discovery or contribution data changes to save."
+            echo "No public discovery or catalogue changes to save."
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git commit -m "Update film discovery and contribution processing results"
+          git commit -m "Update automatic film discovery and approved catalogue"
           for attempt in 1 2 3 4 5; do
             if git push origin HEAD:main; then
-              echo "Discovery and contribution results saved."
+              echo "Automatic discovery and public catalogue changes saved."
               echo "changed=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
@@ -115,7 +118,7 @@ jobs:
             git pull --rebase origin main
             sleep "$attempt"
           done
-          echo "Could not save discovery and contribution results after five safe push attempts."
+          echo "Could not save public discovery and catalogue changes after five safe push attempts."
           exit 1
       - name: Deploy updated catalogue, contribution history and Worker assets
         if: steps.save-review-queue.outputs.changed == 'true'
