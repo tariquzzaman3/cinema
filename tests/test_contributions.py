@@ -226,6 +226,36 @@ class ContributionProcessingTests(unittest.TestCase):
                 self.assertEqual(len(rows), 1)
                 self.assertEqual(rows[0]["title"], "Ready Film")
 
+    def test_previously_approved_private_contribution_is_restored_to_each_importer_run(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            input_path = Path(temporary) / "movies.csv"
+            details = valid_release_details()
+            record = {
+                "id": "stable-c1", "title": "Previously Approved Film", "year": "1930",
+                "updated_at": "2026-12-26T10:00:00Z", "details": details,
+            }
+            prior_result = {
+                "title": "Previously Approved Film",
+                "year": "1930",
+                "source_updated_at": record["updated_at"],
+                "status": "ready_to_publish",
+                "step": "catalogue_generation",
+                "message": "Previously approved and awaiting deployment.",
+                "timeline": [{"step": "importer", "status": "success", "message": "Passed."}],
+            }
+            results = {"contributions": {"stable-c1": prior_result}}
+            queue = {"candidates": []}
+            with patch.object(contributions, "MOVIES_PATH", input_path):
+                processed, appended = contributions.process_records(
+                    [record], results, queue, as_of=date(2026, 12, 26)
+                )
+                self.assertEqual((processed, appended), (0, 1))
+                with input_path.open("r", encoding="utf-8", newline="") as handle:
+                    rows = list(csv.DictReader(handle))
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]["title"], "Previously Approved Film")
+            self.assertEqual(results["contributions"]["stable-c1"]["status"], "ready_to_publish")
+
     def test_complete_package_without_attestation_is_not_sent_to_importer(self):
         with tempfile.TemporaryDirectory() as temporary:
             input_path = Path(temporary) / "movies.csv"
