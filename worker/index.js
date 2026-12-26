@@ -170,7 +170,7 @@ async function syncMovieProcessing(env){
   for(const contribution of contributionRows.results||[]){
     const result=contributionResults.contributions?.[contribution.id]||{};
     let effectiveStatus=result.status||contribution.status||"queued";
-    if(result.import_id&&effectiveStatus==="ready_to_publish"){
+    if(result.import_id&&["ready_to_publish","scheduled","submitted_to_importer"].includes(effectiveStatus)){
       if(catalogImportIds.has(result.import_id))effectiveStatus="published";
       else if(waitingImportIds.has(result.import_id))effectiveStatus="scheduled";
     }
