@@ -25,7 +25,8 @@ INTAKE_URL = os.environ.get(
     "CONTRIBUTION_INTAKE_URL",
     "https://cinema.wacher.workers.dev/api/contribution-intake",
 )
-RESULTS_PATH = ROOT / "site" / "data" / "contribution-results.json"
+RESULTS_PATH = ROOT / "output" / "contribution-results.json"
+RESULTS_URL = os.environ.get("CONTRIBUTION_RESULTS_URL", "https://cinema.wacher.workers.dev/api/contribution-results")
 CANDIDATES_PATH = ROOT / "input" / "discovery-candidates.json"
 DISCOVERY_STATE_PATH = ROOT / "input" / "discovery-state.json"
 MOVIES_PATH = ROOT / "input" / "movies.csv"
@@ -293,7 +294,7 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
     output = results.setdefault("contributions", {})
     processed = 0
     appended = 0
-    candidates_added = 0
+    processed_ids = []
     configured_limit = os.environ.get("MAX_MANUAL_TITLE_SEARCHES", "2")
     title_search_limit = max(0, int(configured_limit if max_title_searches is None else max_title_searches))
     title_searches = 0
@@ -306,6 +307,16 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
         source_updated = str(item.get("updated_at") or "")
         prior = output.get(contribution_id, {})
         if prior.get("source_updated_at") == source_updated and prior.get("status") not in {"queued", "retry"}:
+            # Keep previously submitted release packages in the runner-local
+            # importer input on every scheduled run, without re-adding user data
+            # to the public Git repository.
+            if prior.get("status") in {"submitted_to_importer", "scheduled", "ready_to_publish", "published"}:
+                stable_row = package_row(item)
+                stable_missing = package_missing(stable_row, details=item.get("details") or {}, as_of=as_of)
+                if not stable_missing and not hard_rejection(item.get("details") or {}):
+                    if not stable_row.get("magnet_uri") and stable_row.get("torrent_url"):
+                        stable_row["magnet_uri"] = stable_row["torrent_url"]
+                    append_release_row(stable_row)
             continue
 
         result = {
@@ -394,11 +405,10 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
                 "review_status": "needs_human_rights_review",
                 "screening_note": "A contributor supplied this magnet/torrent link. The automation checked its URL format only; it did not download the video, inspect the torrent contents, verify uploader authority, or establish copyright permission. Exact edition, soundtrack, restoration, source terms and Bangladesh distribution evidence remain required.",
             }
-            candidates_added += int(append_candidate(queue, candidate))
-            message = "The supplied magnet/torrent link passed basic format checks and was added to the candidate queue. The video was not downloaded or rights-cleared. Complete the rights package to enter the publication importer."
+            message = "The supplied magnet/torrent link passed basic format checks. It was recorded privately as a candidate source; the video was not downloaded or rights-cleared. Complete the rights package to enter the publication importer."
             result.update(status="needs_more_information", step="source_verification", message=message,
                           candidate_url=str(details.get("source_url") or ""), candidate_identifier=identifier,
-                          missing_fields=missing)
+                          candidate=candidate, missing_fields=missing)
             add_timeline(result, "source_verification", "candidate_found", message,
                          links=[{"label":"Contributor source", "url":details.get("source_url")}]
                          if details.get("source_url") else [])
@@ -423,11 +433,10 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
                 "review_status": "needs_human_rights_review",
                 "screening_note": "A source page was submitted manually. It is recorded as a research lead, but the automation has not scraped it or verified its access terms, contents, copyright statement or uploader authority. Supply a magnet/torrent link and a complete exact-edition rights package for publication processing.",
             }
-            candidates_added += int(append_candidate(queue, candidate))
-            message = "The source page was added as a research lead. It has not been scraped or rights-cleared. Supply a magnet/torrent link and exact-edition rights evidence to continue."
+            message = "The source page was saved privately as a research lead. It has not been scraped or rights-cleared. Supply a magnet/torrent link and exact-edition rights evidence to continue."
             result.update(status="needs_more_information", step="source_verification", message=message,
                           candidate_url=details.get("source_url"), candidate_identifier=identifier,
-                          missing_fields=["Magnet or HTTPS .torrent URL", "Exact-edition video rights evidence",
+                          candidate=candidate, missing_fields=["Magnet or HTTPS .torrent URL", "Exact-edition video rights evidence",
                                           "Soundtrack rights evidence", "Restoration rights evidence",
                                           "Bangladesh distribution permission", "Source-access permission",
                                           "Exact media filename and SHA-256"])
@@ -448,10 +457,10 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
                     add_timeline(result, "metadata", "retry", message)
                 else:
                     if candidate:
-                        candidates_added += int(append_candidate(queue, candidate))
-                        message = "An exact-title Internet Archive item with a public video, .torrent file and allowlisted uploader licence claim was found. This is a discovery match, not copyright clearance."
+                        message = "An exact-title Internet Archive item with a public video, .torrent file and allowlisted uploader licence claim was found. The match is saved privately for this contribution; it is a discovery match, not copyright clearance."
                         result.update(status="needs_more_information", step="rights_review", message=message,
-                                      candidate_identifier=candidate["identifier"], source_url=candidate["source_url"],
+                                      candidate_identifier=candidate["identifier"], candidate=candidate,
+                                      source_url=candidate["source_url"],
                                       missing_fields=["Exact-edition rights evidence", "Soundtrack rights evidence",
                                                       "Restoration rights evidence", "Bangladesh distribution permission",
                                                       "Source-access permission", "Exact media filename and SHA-256"])
@@ -467,13 +476,14 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
                         add_timeline(result, "metadata", "rejected", message)
         output[contribution_id] = result
         processed += 1
+        processed_ids.append(contribution_id)
 
     results["contributions"] = output
     results["updated_at"] = now_iso()
     results["last_processed_count"] = processed
     results["last_added_to_importer"] = appended
     results["last_manual_title_searches"] = title_searches
-    results["last_candidates_added"] = candidates_added
+    results["last_processed_ids"] = processed_ids
     queue["candidates"] = (queue.get("candidates") or [])[-500:]
     return processed, appended
 
@@ -513,8 +523,9 @@ def finalize_import_results(results):
     catalog_ids = {import_id(row) for row in catalog}
     waiting_ids = {import_id(row) for row in waiting}
 
+    finalized_ids = []
     for contribution_id, result in results.get("contributions", {}).items():
-        if result.get("status") != "submitted_to_importer":
+        if result.get("status") not in {"submitted_to_importer", "scheduled", "ready_to_publish"}:
             continue
         movie_id = result.get("import_id", "")
         if not movie_id:
@@ -554,6 +565,37 @@ def load_json(path, default):
 def save_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", "utf-8")
+
+
+def push_contribution_results(results, contribution_ids, token):
+    if not token:
+        raise SystemExit("CONTRIBUTION_INTAKE_TOKEN is missing; refusing to store contribution results without authentication.")
+    ids = list(dict.fromkeys(str(value) for value in contribution_ids if value))
+    updated = 0
+    for offset in range(0, len(ids), 5):
+        entries = [
+            {"id": contribution_id, "result": results.get("contributions", {}).get(contribution_id, {})}
+            for contribution_id in ids[offset:offset + 5]
+        ]
+        if not entries:
+            continue
+        payload = json.dumps({"contributions": entries}).encode("utf-8")
+        request = Request(
+            RESULTS_URL,
+            data=payload,
+            headers={
+                "Authorization": "Bearer " + token,
+                "Content-Type": "application/json",
+                "User-Agent": "CinemaWatcherContributionProcessor/1.0",
+            },
+            method="POST",
+        )
+        with urlopen(request, timeout=25) as response:
+            result = json.loads(response.read().decode("utf-8"))
+        if not result.get("ok"):
+            raise RuntimeError("Worker refused to store contribution results.")
+        updated += int(result.get("updated", 0))
+    return updated
 
 
 def main():
