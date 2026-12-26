@@ -66,7 +66,7 @@ async function saveContribution(req,env){
   try{merged=old?JSON.parse(old.details_json||"{}"):{};}catch{}
   merged={...merged,...details};
   const now=new Date().toISOString();
-  await env.DB.prepare("INSERT INTO movie_contributions(id,normalized_title,title,year,details_json,status,created_at,updated_at) VALUES(?,?,?,?,?,'queued',?,?) ON CONFLICT(normalized_title) DO UPDATE SET title=excluded.title,year=CASE WHEN excluded.year IS NOT NULL AND excluded.year<>'' THEN excluded.year ELSE movie_contributions.year END,details_json=excluded.details_json,status='queued',updated_at=excluded.updated_at")
+  await env.DB.prepare("INSERT INTO movie_contributions(id,normalized_title,title,year,details_json,status,created_at,updated_at) VALUES(?,?,?,?,?,'queued',?,?) ON CONFLICT(normalized_title) DO UPDATE SET title=excluded.title,year=CASE WHEN excluded.year IS NOT NULL AND excluded.year<>'' THEN excluded.year ELSE movie_contributions.year END,details_json=excluded.details_json,status='queued',result_message=NULL,updated_at=excluded.updated_at")
     .bind(id,normalized,title,year,JSON.stringify(merged),now,now).run();
   const fieldsAdded=Object.keys(details).filter(k=>k!=="contribution_type");
   await env.DB.prepare("INSERT INTO movie_contribution_events(id,contribution_id,event_type,status,message,created_at) VALUES(?,?,?,'queued',?,?)")
