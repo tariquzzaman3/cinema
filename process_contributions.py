@@ -590,14 +590,29 @@ def fetch_contributions(token):
     pages = 0
     while True:
         url = INTAKE_URL + ("?cursor=" + cursor if cursor else "")
-        request = Request(url, headers={
-            "Authorization": "Bearer " + token,
-            "User-Agent": "CinemaWatcherContributionProcessor/1.0",
-        })
-        with urlopen(request, timeout=30) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        if not payload.get("ok"):
-            raise RuntimeError("Worker refused the private contribution intake request.")
+        payload = None
+        last_error = None
+        for attempt in range(1, 7):
+            request = Request(url, headers={
+                "Authorization": "Bearer " + token,
+                "User-Agent": "CinemaWatcherContributionReadiness/1.0",
+                "Accept": "application/json",
+                "Cache-Control": "no-cache",
+            })
+            try:
+                with urlopen(request, timeout=30) as response:
+                    payload = json.loads(response.read().decode("utf-8"))
+                break
+            except Exception as exc:
+                last_error = exc
+                status = getattr(exc, "code", None)
+                if status not in {401, 429, 500, 502, 503, 504} or attempt == 6:
+                    raise
+                print(f"Private intake request not ready (attempt {attempt}/6, HTTP {status}); retrying.")
+                import time
+                time.sleep(min(attempt * 2, 8))
+        if not isinstance(payload, dict) or not payload.get("ok"):
+            raise RuntimeError(f"Worker refused the private contribution intake request: {last_error}")
         records.extend(payload.get("contributions", []))
         cursor = str(payload.get("next_cursor") or "")
         pages += 1
