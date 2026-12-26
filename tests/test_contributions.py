@@ -72,8 +72,8 @@ class ContributionProcessingTests(unittest.TestCase):
         result = results["contributions"]["c1"]
         self.assertEqual((count, appended), (1, 0))
         self.assertEqual(result["status"], "needs_more_information")
-        self.assertEqual(len(queue["candidates"]), 1)
-        self.assertEqual(queue["candidates"][0]["review_status"], "needs_human_rights_review")
+        self.assertFalse(queue["candidates"], "Contributor submissions must not enter the public discovery queue.")
+        self.assertEqual(result["candidate"]["review_status"], "needs_human_rights_review")
         self.assertIn("not copyright clearance", result["message"])
 
     def test_title_search_without_exact_eligible_match_is_rejected_with_reason(self):
@@ -105,8 +105,9 @@ class ContributionProcessingTests(unittest.TestCase):
         contributions.process_records([record], results, queue, as_of=date(2026, 12, 26))
         result = results["contributions"]["c3"]
         self.assertEqual(result["status"], "needs_more_information")
-        self.assertEqual(queue["candidates"][0]["magnet_uri"], record["details"]["magnet_uri"])
-        self.assertIn("did not download the video", queue["candidates"][0]["screening_note"])
+        self.assertEqual(result["candidate"]["magnet_uri"], record["details"]["magnet_uri"])
+        self.assertIn("did not download the video", result["candidate"]["screening_note"])
+        self.assertFalse(queue["candidates"], "A submitted magnet must remain private in D1 result storage.")
 
     def test_invalid_magnet_is_rejected_with_a_history_reason(self):
         record = {
@@ -160,8 +161,9 @@ class ContributionProcessingTests(unittest.TestCase):
         )
         result = results["contributions"]["source-c1"]
         self.assertEqual(result["status"], "needs_more_information")
-        self.assertEqual(queue["candidates"][0]["source_url"], record["details"]["source_url"])
-        self.assertIn("has not scraped it", queue["candidates"][0]["screening_note"])
+        self.assertEqual(result["candidate"]["source_url"], record["details"]["source_url"])
+        self.assertIn("has not scraped it", result["candidate"]["screening_note"])
+        self.assertFalse(queue["candidates"], "A submitted source URL must remain private in D1 result storage.")
 
     def test_title_contribution_waits_when_daily_search_budget_is_used(self):
         record = {
