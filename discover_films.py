@@ -87,6 +87,17 @@ BLENDER_OPEN_MOVIES = (
 
 # Letterboxd is deliberately not scraped: its current terms prohibit automated
 # scraping/export without permission. Keep it as a manual research reference.
+
+# Direct sample torrents on µTorrent's licensed-samples page. The page says
+# these named films are used pursuant to CC BY 3.0 and links these exact .torrent
+# files. Keep as source-listed candidates only; review exact media/territory.
+UTORRENT_SAMPLES_URL = "https://www.utorrent.com/licensed-samples/"
+UTORRENT_LICENSED_SAMPLES = (
+    ("Sintel", 2010, "Sintel.torrent", "https://d2rkvwn9o31ezi.cloudfront.net/Sintel.torrent"),
+    ("Tears of Steel", 2012, "Tears_of_Steel.torrent", "https://d2rkvwn9o31ezi.cloudfront.net/Tears%20of%20Steel.torrent"),
+    ("Big Buck Bunny", 2008, "Big_Buck_Bunny.torrent", "https://d2rkvwn9o31ezi.cloudfront.net/Big%20Buck%20Bunny.torrent"),
+)
+
 MANUAL_ONLY_SOURCES = (
     {
         "source_name": "Letterboxd – Public Domain list",
@@ -424,6 +435,40 @@ def _create_candidate(doc, as_of, cutoff, fetcher, leads):
     }
 
 
+def licensed_sample_candidate(title, year, filename, torrent_url, as_of):
+    source = {
+        "source_name": "µTorrent – Licensed Sample Torrents",
+        "source_url": UTORRENT_SAMPLES_URL,
+        "source_list_url": UTORRENT_SAMPLES_URL,
+        "source_claim": "The µTorrent page states that this sample is used pursuant to CC BY 3.0; confirm exact rights and territory.",
+        "source_kind": "licensed_sample_torrent",
+    }
+    return {
+        "identifier": "utorrent-licensed-sample-" + normalize_title(title),
+        "title": title,
+        "year": year,
+        "creator": "Blender Foundation",
+        "source_name": "µTorrent – Licensed Sample Torrents",
+        "source_url": UTORRENT_SAMPLES_URL,
+        "declared_license_url": "https://creativecommons.org/licenses/by/3.0/",
+        "license_claim_type": "source_listed",
+        "license_claim_source": UTORRENT_SAMPLES_URL,
+        "license_claim_label": "CC BY 3.0 (stated by µTorrent)",
+        "candidate_video_files": [],
+        "candidate_torrent_files": [filename],
+        "candidate_torrent_urls": [torrent_url],
+        "discovery_sources": [source],
+        "discovered_on": as_of.isoformat(),
+        "review_status": "needs_human_rights_review",
+        "screening_note": (
+            "µTorrent lists this direct sample torrent and states that the sample is used under CC BY 3.0. "
+            "This source statement is a discovery lead, not final legal clearance. Confirm the exact torrent "
+            "contents, soundtrack, restoration, rights-holder authority, Bangladesh distribution permission, "
+            "and source-access terms before publication."
+        ),
+    }
+
+
 def discover(as_of, state, queue, fetcher=fetch_json, sleeper=time.sleep,
              max_new=MAX_PER_DAY, max_searches=MAX_SEARCHES_PER_DAY,
              source_fetcher=None):
@@ -484,6 +529,19 @@ def discover(as_of, state, queue, fetcher=fetch_json, sleeper=time.sleep,
         state["source_leads_refreshed_on"] = as_of.isoformat()
 
     leads = state.get("source_leads", [])
+
+    # Direct source-listed torrents are useful without waiting for a matching
+    # Internet Archive mirror. They share the same daily candidate cap.
+    for title, year, filename, torrent_url in UTORRENT_LICENSED_SAMPLES:
+        if len(found) >= max_new:
+            break
+        sample = licensed_sample_candidate(title, year, filename, torrent_url, as_of)
+        identifier = sample["identifier"]
+        if identifier in seen or identifier in queued_ids:
+            continue
+        found.append(sample)
+        seen.add(identifier)
+        queued_ids.add(identifier)
 
     def record_docs(docs, lead_filter=None):
         nonlocal checked
