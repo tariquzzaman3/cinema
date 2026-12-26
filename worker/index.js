@@ -220,7 +220,7 @@ if(p==="/contributions"&&req.method==="GET"){
     let details={};try{details=JSON.parse(row.details_json||"{}");}catch{}
     const result=results.contributions?.[row.id]||{};
     let status=result.status||row.status||"queued",message=result.message||row.result_message||"Waiting for automatic processing.";
-    if(status==="ready_to_publish"){
+    if(["ready_to_publish","scheduled","submitted_to_importer"].includes(status)){
       const match=movie=>String(movie.title||"").toLowerCase()===row.title.toLowerCase()&&(!row.year||String(movie.year||"")===String(row.year));
       const exactMatch=movie=>result.import_id?importedId(movie).then(id=>id===result.import_id):Promise.resolve(match(movie));
       const [isLive,isWaiting]=await Promise.all([
