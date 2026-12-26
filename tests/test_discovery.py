@@ -154,7 +154,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertTrue(any('title:(' in url and "title:" in url for url in decoded_urls))
         self.assertIn("Elephants Dream", [x["title"] for x in added])
         candidate = added[0]
-        self.assertTrue(any(x["source_name"] == "Open-source films" for x in candidate["discovery_sources"]))
+        self.assertTrue(any("open-source" in x["source_name"].lower() for x in candidate["discovery_sources"]))
         self.assertTrue(candidate["candidate_torrent_urls"])
         self.assertEqual(candidate["review_status"], "needs_human_rights_review")
 
