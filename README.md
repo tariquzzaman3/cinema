@@ -52,7 +52,7 @@ The importer uses Python's standard library and a manually prepared CSV:
 - `output/review.csv` — incomplete, unverified, or over-limit entries.
 - `input/discovery-candidates.json` — daily old-film discovery leads; never public catalogue entries.
 
-Discovery reads Wikipedia pages through the Wikimedia parse API and reads the official Blender Open Movies title catalogue. It does not scrape Letterboxd. It does not download or store movie video files; it only records public `.torrent` URLs for human review. The µTorrent Licensed Sample Torrents page is also used for its three named Blender samples. A public torrent link is not permission to mirror, rehost, or redistribute a film.
+Discovery reads Wikipedia pages through the Wikimedia parse API and reads the official Blender Open Movies title catalogue. It does not scrape Letterboxd. It does not download or store movie video files; it only records public `.torrent` URLs for human review. The µTorrent Licensed Sample Torrents page is also used for its three named Blender samples. Archive 07 also provides manual title-search links for the Library of Congress, National Archives Catalog, U.S. Copyright Office Public Records System, and Bangladesh Copyright Office. A public torrent link is not permission to mirror, rehost, or redistribute a film.
 
 ## Website and player
 
