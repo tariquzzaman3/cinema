@@ -12,6 +12,7 @@ on:
       - "input/movies.csv"
       - "tests/**"
       - ".github/workflows/deploy-cloudflare.yml"
+      - ".github/workflows/discover-films.yml"
   workflow_dispatch:
   schedule:
     # Bangladesh daily publication cycle.
