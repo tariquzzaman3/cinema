@@ -40,7 +40,7 @@ async function readCandidates(env){const a=await env.ASSETS.fetch(new Request(ne
 async function readContributionResults(env){const a=await env.ASSETS.fetch(new Request(new URL("/data/contribution-results.json","https://assets.invalid")));if(!a.ok)return{contributions:{}};try{const d=await a.json();return d&&d.contributions?d:{contributions:{}};}catch{return{contributions:{}};}}
 async function contributionIntake(req,env){if(!env.CONTRIBUTION_INTAKE_TOKEN||!safeEqual(req.headers.get("Authorization")||"","Bearer "+env.CONTRIBUTION_INTAKE_TOKEN))return json({ok:false,error:"Contribution intake is not authorized."},401);const r=await env.DB.prepare("SELECT id,title,year,details_json,created_at,updated_at FROM movie_contributions ORDER BY updated_at DESC LIMIT 200").all();return json({ok:true,contributions:(r.results||[]).map(x=>{let details={};try{details=JSON.parse(x.details_json||"{}");}catch{}delete details.notes;return{id:x.id,title:x.title,year:x.year,details,created_at:x.created_at,updated_at:x.updated_at};})});}
 function validMagnet(value){try{const raw=String(value||"");if(!raw.startsWith("magnet:?"))return false;const params=new URLSearchParams(raw.slice(8));const xt=params.get("xt")||"";return /^urn:btih:(?:[a-f0-9]{40}|[a-z2-7]{32})$/i.test(xt);}catch{return false;}}
-function contributionStatus(result){const status=String(result?.status||"queued");if(status==="published")return{step:"publication_verification",state:"published"};if(status==="rejected")return{step:"rights_review",state:"rejected"};if(status==="scheduled"||status==="submitted_to_importer")return{step:"import_queue",state:"pending"};if(status==="ready_to_publish")return{step:"catalogue_generation",state:"pending"};if(status==="needs_more_information")return{step:"rights_review",state:"needs_human_review"};if(status==="searching"||status==="retry")return{step:"metadata",state:"running"};return{step:"submission",state:"pending"};}
+function contributionStatus(result){const status=String(result?.status||"queued"),step=String(result?.step||"");if(status==="published")return{step:"publication_verification",state:"published"};if(status==="rejected")return{step:step||"rights_review",state:"rejected"};if(status==="scheduled"||status==="submitted_to_importer")return{step:"import_queue",state:"pending"};if(status==="ready_to_publish")return{step:"catalogue_generation",state:"pending"};if(status==="needs_more_information")return{step:step||"rights_review",state:"needs_human_review"};if(status==="searching"||status==="retry")return{step:step||"metadata",state:"running"};return{step:step||"submission",state:"pending"};}
 async function saveContribution(req,env){
   if(!originAllowed(req))return json({ok:false,error:"Origin rejected"},403);
   if(!await rateLimit(env,await clientKey(req,env,"contribution"),12,3600))return json({ok:false,error:"Please wait before submitting more contributions."},429);
@@ -174,7 +174,7 @@ async function syncMovieProcessing(env){
       if(catalogImportIds.has(result.import_id))effectiveStatus="published";
       else if(waitingImportIds.has(result.import_id))effectiveStatus="scheduled";
     }
-    const mapped=contributionStatus({status:effectiveStatus});
+    const mapped=contributionStatus({status:effectiveStatus,step:result.step});
     const msg=effectiveStatus==="published"?"Verified: the submitted movie is present in the public catalogue.":effectiveStatus==="scheduled"?"The submitted movie passed importer checks and is scheduled for release.":result.message||contribution.result_message||"Contribution saved. Waiting for its next automatic processing cycle.";
     await recordMovie(env,{id:"contribution-"+contribution.id,title:contribution.title,year:contribution.year,source:"manual",step:mapped.step,state:mapped.state,message:msg,run_id:result.run_id,run_url:result.run_url});
   }
@@ -234,7 +234,7 @@ if(p==="/contributions"&&req.method==="GET"){
     return {id:row.id,title:row.title,year:row.year,details,status,message,result,created_at:row.created_at,updated_at:row.updated_at,timeline};
   }));
   for(const item of contributions){
-    const mapped=contributionStatus({status:item.status});
+    const mapped=contributionStatus({status:item.status,step:item.result.step});
     await recordMovie(env,{id:"contribution-"+item.id,title:item.title,year:item.year,source:"manual",step:mapped.step,state:mapped.state,message:item.message,run_id:item.result.run_id,run_url:item.result.run_url});
   }
   return json({ok:true,contributions});
