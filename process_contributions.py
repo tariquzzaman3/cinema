@@ -16,6 +16,7 @@ import unicodedata
 from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+from urllib.request import Request, urlopen
 
 import discover_films
 
@@ -26,6 +27,7 @@ INTAKE_URL = os.environ.get(
 )
 RESULTS_PATH = ROOT / "site" / "data" / "contribution-results.json"
 CANDIDATES_PATH = ROOT / "input" / "discovery-candidates.json"
+DISCOVERY_STATE_PATH = ROOT / "input" / "discovery-state.json"
 MOVIES_PATH = ROOT / "input" / "movies.csv"
 OUTPUT_PATH = ROOT / "output"
 
@@ -273,13 +275,14 @@ def append_release_row(row):
     return True
 
 
-def process_records(records, results, queue, as_of=None, fetcher=None):
+def process_records(records, results, queue, as_of=None, fetcher=None, max_title_searches=None):
     as_of = as_of or date.today()
     fetcher = fetcher or discover_films.fetch_json
     output = results.setdefault("contributions", {})
     processed = 0
     appended = 0
-    title_search_limit = max(0, int(os.environ.get("MAX_MANUAL_TITLE_SEARCHES", "2")))
+    configured_limit = os.environ.get("MAX_MANUAL_TITLE_SEARCHES", "2")
+    title_search_limit = max(0, int(configured_limit if max_title_searches is None else max_title_searches))
     title_searches = 0
 
     for item in records:
@@ -452,6 +455,7 @@ def process_records(records, results, queue, as_of=None, fetcher=None):
     results["updated_at"] = now_iso()
     results["last_processed_count"] = processed
     results["last_added_to_importer"] = appended
+    results["last_manual_title_searches"] = title_searches
     queue["candidates"] = (queue.get("candidates") or [])[-500:]
     return processed, appended
 
@@ -541,14 +545,37 @@ def main():
     args = parser.parse_args()
     results = load_json(RESULTS_PATH, {"contributions": {}})
     if args.phase == "process":
-        payload = discover_films.fetch_json(INTAKE_URL)
+        token = os.environ.get("CONTRIBUTION_INTAKE_TOKEN", "")
+        if not token:
+            raise SystemExit("CONTRIBUTION_INTAKE_TOKEN is missing; refusing an unauthenticated intake request.")
+        request = Request(INTAKE_URL, headers={
+            "Authorization": "Bearer " + token,
+            "User-Agent": "CinemaWatcherContributionProcessor/1.0",
+        })
+        with urlopen(request, timeout=25) as response:
+            payload = json.loads(response.read().decode("utf-8"))
         records = payload.get("contributions", [])
         queue = load_json(CANDIDATES_PATH, {"candidates": []})
-        processed, appended = process_records(records, results, queue,
-                                               as_of=date.fromisoformat(args.today) if args.today else date.today())
+        state = load_json(DISCOVERY_STATE_PATH, {"seen_identifiers": []})
+        process_day = date.fromisoformat(args.today) if args.today else date.today()
+        daily_search_counts = state.setdefault("daily_search_counts", {})
+        used_today = int(daily_search_counts.get(process_day.isoformat(), 0))
+        configured_daily_limit = max(0, int(os.environ.get("MAX_MANUAL_TITLE_SEARCHES", "2")))
+        remaining_queries = max(0, configured_daily_limit - used_today)
+        processed, appended = process_records(
+            records, results, queue, as_of=process_day,
+            max_title_searches=remaining_queries
+        )
+        daily_search_counts[process_day.isoformat()] = used_today + int(results.get("last_manual_title_searches", 0))
+        state["daily_search_counts"] = daily_search_counts
+        save_json(DISCOVERY_STATE_PATH, state)
         save_json(CANDIDATES_PATH, queue)
         save_json(RESULTS_PATH, results)
-        print(f"Contribution intake processed: {processed}; release packages added to importer: {appended}.")
+        print(
+            f"Contribution intake processed: {processed}; release packages added to importer: {appended}; "
+            f"manual title searches used: {results.get('last_manual_title_searches', 0)}; "
+            f"daily Archive query budget used: {daily_search_counts[process_day.isoformat()]}/{configured_daily_limit}."
+        )
     else:
         finalize_import_results(results)
         save_json(RESULTS_PATH, results)
