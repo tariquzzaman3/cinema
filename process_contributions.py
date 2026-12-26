@@ -279,6 +279,8 @@ def process_records(records, results, queue, as_of=None, fetcher=None):
     output = results.setdefault("contributions", {})
     processed = 0
     appended = 0
+    title_search_limit = max(0, int(os.environ.get("MAX_MANUAL_TITLE_SEARCHES", "2")))
+    title_searches = 0
 
     for item in records:
         contribution_id = str(item.get("id") or "")
@@ -287,7 +289,7 @@ def process_records(records, results, queue, as_of=None, fetcher=None):
             continue
         source_updated = str(item.get("updated_at") or "")
         prior = output.get(contribution_id, {})
-        if prior.get("source_updated_at") == source_updated:
+        if prior.get("source_updated_at") == source_updated and prior.get("status") not in {"queued", "retry"}:
             continue
 
         result = {
@@ -381,31 +383,37 @@ def process_records(records, results, queue, as_of=None, fetcher=None):
                          links=[{"label":"Contributor source", "url":details.get("source_url")}]
                          if details.get("source_url") else [])
         else:
-            try:
-                candidate = archive_title_candidate(item, as_of, fetcher)
-            except Exception as exc:
-                message = "The title search could not be completed because the source request failed: " + str(exc)
-                result.update(status="retry", step="metadata", message=message)
-                add_timeline(result, "metadata", "retry", message)
+            if title_searches >= title_search_limit:
+                message = "This title is queued for the next automatic search slot. No search result has been recorded yet."
+                result.update(status="queued", step="metadata", message=message)
+                add_timeline(result, "metadata", "queued", message)
             else:
-                if candidate:
-                    append_candidate(queue, candidate)
-                    message = "An exact-title Internet Archive item with a public video, .torrent file and allowlisted uploader licence claim was found. This is a discovery match, not copyright clearance."
-                    result.update(status="needs_more_information", step="rights_review", message=message,
-                                  candidate_identifier=candidate["identifier"], source_url=candidate["source_url"],
-                                  missing_fields=["Exact-edition rights evidence", "Soundtrack rights evidence",
-                                                  "Restoration rights evidence", "Bangladesh distribution permission",
-                                                  "Source-access permission", "Exact media filename and SHA-256"])
-                    add_timeline(result, "metadata", "candidate_found", message,
-                                 links=[{"label":"Open matched Internet Archive item", "url":candidate["source_url"]}])
+                title_searches += 1
+                try:
+                    candidate = archive_title_candidate(item, as_of, fetcher)
+                except Exception as exc:
+                    message = "The title search could not be completed because the source request failed: " + str(exc)
+                    result.update(status="retry", step="metadata", message=message)
+                    add_timeline(result, "metadata", "retry", message)
                 else:
-                    message = ("No exact-title Archive item passed all automatic filters (Bangladesh year screen, "
-                               "allowlisted licence claim, public video file and .torrent file). This is a search "
-                               "failure, not a finding that the film is illegal. Add a source or magnet/torrent link "
-                               "to continue.")
-                    result.update(status="rejected", step="metadata", message=message,
-                                  missing_fields=["A usable source page or valid magnet/torrent link"])
-                    add_timeline(result, "metadata", "rejected", message)
+                    if candidate:
+                        append_candidate(queue, candidate)
+                        message = "An exact-title Internet Archive item with a public video, .torrent file and allowlisted uploader licence claim was found. This is a discovery match, not copyright clearance."
+                        result.update(status="needs_more_information", step="rights_review", message=message,
+                                      candidate_identifier=candidate["identifier"], source_url=candidate["source_url"],
+                                      missing_fields=["Exact-edition rights evidence", "Soundtrack rights evidence",
+                                                      "Restoration rights evidence", "Bangladesh distribution permission",
+                                                      "Source-access permission", "Exact media filename and SHA-256"])
+                        add_timeline(result, "metadata", "candidate_found", message,
+                                     links=[{"label":"Open matched Internet Archive item", "url":candidate["source_url"]}])
+                    else:
+                        message = ("No exact-title Archive item passed all automatic filters (Bangladesh year screen, "
+                                   "allowlisted licence claim, public video file and .torrent file). This is a search "
+                                   "failure, not a finding that the film is illegal. Add a source or magnet/torrent link "
+                                   "to continue.")
+                        result.update(status="rejected", step="metadata", message=message,
+                                      missing_fields=["A usable source page or valid magnet/torrent link"])
+                        add_timeline(result, "metadata", "rejected", message)
         output[contribution_id] = result
         processed += 1
 
