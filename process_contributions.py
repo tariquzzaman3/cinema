@@ -190,6 +190,8 @@ def package_missing(row, details, as_of=None):
     if row.get("distribution_scope", "").strip().casefold() != "bangladesh only":
         missing.append("Distribution scope must be exactly Bangladesh only")
     for key, label in (
+        ("poster_url", "Poster image"),
+        ("subtitle_url", "Subtitle file"),
         ("source_url", "Source page"),
         ("video_rights_evidence_url", "Video evidence"),
         ("audio_rights_evidence_url", "Audio evidence"),
