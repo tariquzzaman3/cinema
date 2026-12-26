@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: daily-film-discovery
+  group: cinema-watcher-cloudflare-v2
   cancel-in-progress: false
 
 jobs:
@@ -45,10 +45,12 @@ jobs:
               print(f"WARNING: could not read public settings ({exc}); using safe defaults.")
           candidate_limit=max(1,min(10,int(settings.get("dailySearchLimit",2))))
           query_limit=max(1,min(10,int(settings.get("dailyQueryLimit",2))))
+          release_limit=max(1,min(10,int(settings.get("dailyLimit",2))))
           with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as output:
               output.write(f"daily_search_limit={candidate_limit}\n")
               output.write(f"daily_query_limit={query_limit}\n")
-          print(f"Daily candidate limit: {candidate_limit}; Archive search-query limit: {query_limit}")
+              output.write(f"daily_release_limit={release_limit}\n")
+          print(f"Daily candidate limit: {candidate_limit}; Archive search-query limit: {query_limit}; release limit: {release_limit}")
           PY
       - name: Discover candidates within the daily limits
         env:
@@ -56,27 +58,55 @@ jobs:
           MAX_DAILY_SEARCHES: ${{ steps.discovery-settings.outputs.daily_search_limit }}
           MAX_DAILY_SEARCH_QUERIES: ${{ steps.discovery-settings.outputs.daily_query_limit }}
         run: python discover_films.py
-      - name: Save and publish the human-review queue safely
+      - name: Process manual movie contributions
+        env:
+          TZ: Asia/Dhaka
+          CONTRIBUTION_INTAKE_URL: https://cinema.wacher.workers.dev/api/contribution-intake
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python process_contributions.py --phase process
+      - name: Run the publication importer and finalize contribution results
+        env:
+          TZ: Asia/Dhaka
+          MAX_DAILY_RELEASES: ${{ steps.discovery-settings.outputs.daily_release_limit }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python importer.py
+          python process_contributions.py --phase finalize
+          cp output/catalog.json site/data/catalog.json
+          cp output/waiting.json site/data/waiting.json
+      - name: Save and publish discovery and contribution results safely
         id: save-review-queue
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp input/discovery-candidates.json site/data/discovery-candidates.json
-          git add input/discovery-state.json input/discovery-candidates.json site/data/discovery-candidates.json
+          git add input/discovery-state.json input/discovery-candidates.json input/movies.csv site/data/discovery-candidates.json site/data/contribution-results.json site/data/catalog.json site/data/waiting.json
           if git diff --cached --quiet; then
-            echo "No discovery queue changes to save."
+            echo "No discovery or contribution data changes to save."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git commit -m "Update discovered film candidates for human review"
+          git commit -m "Update film discovery and contribution processing results"
           for attempt in 1 2 3 4 5; do
             if git push origin HEAD:main; then
-              echo "Discovery queue saved and published to the separate review list."
+              echo "Discovery and contribution results saved."
+              echo "changed=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             echo "Push attempt $attempt was rejected; rebasing safely on the latest main."
             git pull --rebase origin main
             sleep "$attempt"
           done
-          echo "Could not save discovery queue after five safe push attempts."
+          echo "Could not save discovery and contribution results after five safe push attempts."
           exit 1
+      - name: Deploy updated catalogue, contribution history and Worker assets
+        if: steps.save-review-queue.outputs.changed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy
