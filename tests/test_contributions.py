@@ -1,0 +1,166 @@
+import csv
+import tempfile
+import unittest
+from datetime import date
+from pathlib import Path
+from unittest.mock import patch
+
+import process_contributions as contributions
+
+
+def valid_release_details():
+    return {
+        "contribution_type": "complete",
+        "source_name": "Rights holder catalogue",
+        "source_url": "https://rights.example.org/films/example",
+        "magnet_uri": "magnet:?xt=urn:btih:" + "a" * 40,
+        "video_rights_status": "verified_public_domain",
+        "video_rights_evidence_url": "https://rights.example.org/video",
+        "audio_track_description": "No audio track in the exact supplied edition.",
+        "audio_rights_status": "no_audio",
+        "audio_rights_evidence_url": "https://rights.example.org/audio",
+        "restoration_rights_status": "not_applicable",
+        "restoration_rights_evidence_url": "https://rights.example.org/restoration",
+        "distribution_scope": "Bangladesh only",
+        "distribution_rights_evidence_url": "https://rights.example.org/territory",
+        "source_access_status": "manual_only",
+        "source_access_evidence_url": "https://rights.example.org/terms",
+        "file_name": "example-film.mp4",
+        "file_sha256": "a" * 64,
+        "license": "Public Domain",
+        "release_date": "2026-12-27",
+        "rights_attestation": True,
+    }
+
+
+class ContributionProcessingTests(unittest.TestCase):
+    def test_magnet_validation_requires_a_bit_torrent_info_hash(self):
+        self.assertTrue(contributions.valid_magnet("magnet:?xt=urn:btih:" + "a" * 40))
+        self.assertFalse(contributions.valid_magnet("magnet:?dn=Example"))
+        self.assertFalse(contributions.valid_magnet("https://example.org/file.torrent"))
+
+    def test_non_https_torrent_links_are_rejected_by_validation(self):
+        self.assertTrue(contributions.valid_torrent_url("https://example.org/movie.torrent"))
+        self.assertFalse(contributions.valid_torrent_url("http://example.org/movie.torrent"))
+        self.assertFalse(contributions.valid_torrent_url("https://example.org/movie"))
+
+    def test_title_only_search_finds_archive_candidate_but_does_not_clear_rights(self):
+        def fake_fetch(url):
+            if "advancedsearch.php" in url:
+                return {"response": {"docs": [
+                    {"identifier": "sample-film", "title": "Sample Film", "year": "1935"}
+                ]}}
+            return {
+                "metadata": {
+                    "title": "Sample Film",
+                    "year": "1935",
+                    "licenseurl": "https://creativecommons.org/publicdomain/mark/1.0/",
+                },
+                "files": [
+                    {"name": "sample-film.mp4"},
+                    {"name": "sample-film_archive.torrent"},
+                ],
+            }
+
+        record = {"id": "c1", "title": "Sample Film", "year": "1935",
+                  "updated_at": "2026-12-26T10:00:00Z", "details": {"contribution_type": "title"}}
+        results = {"contributions": {}}
+        queue = {"candidates": []}
+        count, appended = contributions.process_records(
+            [record], results, queue, as_of=date(2026, 12, 26), fetcher=fake_fetch
+        )
+        result = results["contributions"]["c1"]
+        self.assertEqual((count, appended), (1, 0))
+        self.assertEqual(result["status"], "needs_more_information")
+        self.assertEqual(len(queue["candidates"]), 1)
+        self.assertEqual(queue["candidates"][0]["review_status"], "needs_human_rights_review")
+        self.assertIn("not copyright clearance", result["message"])
+
+    def test_title_search_without_exact_eligible_match_is_rejected_with_reason(self):
+        record = {"id": "c2", "title": "Unknown Film", "year": "",
+                  "updated_at": "2026-12-26T10:00:00Z", "details": {"contribution_type": "title"}}
+        results = {"contributions": {}}
+        queue = {"candidates": []}
+        count, appended = contributions.process_records(
+            [record], results, queue, as_of=date(2026, 12, 26),
+            fetcher=lambda _: {"response": {"docs": []}},
+        )
+        result = results["contributions"]["c2"]
+        self.assertEqual((count, appended), (1, 0))
+        self.assertEqual(result["status"], "rejected")
+        self.assertIn("not a finding that the film is illegal", result["message"])
+        self.assertTrue(result["timeline"])
+
+    def test_magnet_contribution_enters_candidate_queue_but_not_public_catalogue(self):
+        record = {
+            "id": "c3", "title": "Magnet Film", "year": "1940",
+            "updated_at": "2026-12-26T10:00:00Z",
+            "details": {
+                "contribution_type": "torrent",
+                "magnet_uri": "magnet:?xt=urn:btih:" + "b" * 40,
+            },
+        }
+        results = {"contributions": {}}
+        queue = {"candidates": []}
+        contributions.process_records([record], results, queue, as_of=date(2026, 12, 26))
+        result = results["contributions"]["c3"]
+        self.assertEqual(result["status"], "needs_more_information")
+        self.assertEqual(queue["candidates"][0]["magnet_uri"], record["details"]["magnet_uri"])
+        self.assertIn("not downloaded", queue["candidates"][0]["screening_note"])
+
+    def test_complete_attested_package_is_sent_to_importer(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            input_path = Path(temporary) / "movies.csv"
+            with patch.object(contributions, "MOVIES_PATH", input_path):
+                record = {
+                    "id": "c4", "title": "Ready Film", "year": "1930",
+                    "updated_at": "2026-12-26T10:00:00Z",
+                    "details": valid_release_details(),
+                }
+                results = {"contributions": {}}
+                queue = {"candidates": []}
+                count, appended = contributions.process_records(
+                    [record], results, queue, as_of=date(2026, 12, 26)
+                )
+                result = results["contributions"]["c4"]
+                self.assertEqual((count, appended), (1, 1))
+                self.assertEqual(result["status"], "submitted_to_importer")
+                self.assertTrue(result["import_id"].startswith("import-"))
+                with input_path.open("r", encoding="utf-8", newline="") as handle:
+                    rows = list(csv.DictReader(handle))
+                self.assertEqual(len(rows), 1)
+                self.assertEqual(rows[0]["title"], "Ready Film")
+
+    def test_complete_package_without_attestation_is_not_sent_to_importer(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            input_path = Path(temporary) / "movies.csv"
+            details = valid_release_details()
+            details["rights_attestation"] = False
+            record = {
+                "id": "c5", "title": "Not Attested", "year": "1930",
+                "updated_at": "2026-12-26T10:00:00Z", "details": details,
+            }
+            results = {"contributions": {}}
+            queue = {"candidates": []}
+            with patch.object(contributions, "MOVIES_PATH", input_path):
+                contributions.process_records([record], results, queue, as_of=date(2026, 12, 26))
+            self.assertEqual(results["contributions"]["c5"]["status"], "needs_more_information")
+            self.assertFalse(input_path.exists())
+
+    def test_explicitly_prohibited_source_access_is_rejected(self):
+        record = {
+            "id": "c6", "title": "Restricted Source", "year": "1940",
+            "updated_at": "2026-12-26T10:00:00Z",
+            "details": {"contribution_type": "source", "source_access_status": "prohibited",
+                        "source_url": "https://example.org/item"},
+        }
+        results = {"contributions": {}}
+        contributions.process_records(
+            [record], results, {"candidates": []}, as_of=date(2026, 12, 26)
+        )
+        self.assertEqual(results["contributions"]["c6"]["status"], "rejected")
+        self.assertIn("prohibit", results["contributions"]["c6"]["message"])
+
+
+if __name__ == "__main__":
+    unittest.main()
