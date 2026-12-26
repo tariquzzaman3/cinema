@@ -91,7 +91,7 @@ class ContributionProcessingTests(unittest.TestCase):
         self.assertIn("not a finding that the film is illegal", result["message"])
         self.assertTrue(result["timeline"])
 
-    def test_magnet_contribution_enters_candidate_queue_but_not_public_catalogue(self):
+    def test_magnet_contribution_is_stored_privately_not_in_public_queue(self):
         record = {
             "id": "c3", "title": "Magnet Film", "year": "1940",
             "updated_at": "2026-12-26T10:00:00Z",
@@ -263,6 +263,36 @@ class ContributionProcessingTests(unittest.TestCase):
                     rows = list(csv.DictReader(handle))
                 self.assertEqual(len(rows), 1)
                 self.assertEqual(rows[0]["title"], "Ready Film")
+
+    def test_complete_contribution_preserves_poster_and_metadata_in_import_csv(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            input_path = Path(temporary) / "movies.csv"
+            details = valid_release_details()
+            details.update({
+                "director": "Example Director",
+                "category": "Animation",
+                "tags": "Classic, Family",
+                "description": "An openly licensed animated short.",
+                "poster_url": "https://example.org/poster.jpg",
+                "subtitle_url": "https://example.org/subtitles.vtt",
+            })
+            record = {
+                "id": "metadata-c1", "title": "Metadata Film", "year": "1930",
+                "updated_at": "2026-12-26T10:00:00Z", "details": details,
+            }
+            results = {"contributions": {}}
+            with patch.object(contributions, "MOVIES_PATH", input_path):
+                processed, appended = contributions.process_records(
+                    [record], results, {"candidates": []}, as_of=date(2026, 12, 26)
+                )
+                with input_path.open("r", encoding="utf-8", newline="") as handle:
+                    rows = list(csv.DictReader(handle))
+            self.assertEqual((processed, appended), (1, 1))
+            self.assertEqual(rows[0]["category"], "Animation")
+            self.assertEqual(rows[0]["tags"], "Classic, Family")
+            self.assertEqual(rows[0]["poster_url"], "https://example.org/poster.jpg")
+            self.assertEqual(rows[0]["subtitle_url"], "https://example.org/subtitles.vtt")
+            self.assertEqual(rows[0]["director"], "Example Director")
 
     def test_previously_approved_private_contribution_is_restored_to_each_importer_run(self):
         with tempfile.TemporaryDirectory() as temporary:
