@@ -150,7 +150,8 @@ class DiscoveryTests(unittest.TestCase):
             date(2026, 12, 26), state, queue, fetcher=archive_fetch,
             source_fetcher=source_fetch, sleeper=lambda _: None, max_new=2, max_searches=2,
         )
-        self.assertTrue(any('title%3A%28%22Elephants+Dream%22%29' in x or 'Elephants' in x for x in urls))
+        decoded_urls = [unquote(url) for url in urls]
+        self.assertTrue(any('title:("Elephants Dream")' in url for url in decoded_urls))
         self.assertIn("Elephants Dream", [x["title"] for x in added])
         candidate = added[0]
         self.assertTrue(any(x["source_name"] == "Open-source films" for x in candidate["discovery_sources"]))
