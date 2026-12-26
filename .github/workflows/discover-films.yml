@@ -69,9 +69,10 @@ jobs:
           echo "token=$token" >> "$GITHUB_OUTPUT"
           test "${#token}" -eq 64
           printf '%s' "$token" | npx --yes wrangler@4 secret put CONTRIBUTION_INTAKE_TOKEN
-          # Cloudflare needs a brief propagation window before the new secret
-          # is available to requests routed to the Worker.
-          sleep 3
+          # Publish a fresh Worker version containing the newly rotated secret,
+          # then wait for the new version to become active on the edge.
+          npx --yes wrangler@4 deploy
+          sleep 5
       - name: Verify private contribution intake token is active
         env:
           CONTRIBUTION_INTAKE_URL: https://cinema.wacher.workers.dev/api/contribution-intake
