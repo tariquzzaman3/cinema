@@ -568,6 +568,30 @@ def save_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", "utf-8")
 
 
+def fetch_contributions(token):
+    records = []
+    cursor = ""
+    pages = 0
+    while True:
+        url = INTAKE_URL + ("?cursor=" + cursor if cursor else "")
+        request = Request(url, headers={
+            "Authorization": "Bearer " + token,
+            "User-Agent": "CinemaWatcherContributionProcessor/1.0",
+        })
+        with urlopen(request, timeout=30) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        if not payload.get("ok"):
+            raise RuntimeError("Worker refused the private contribution intake request.")
+        records.extend(payload.get("contributions", []))
+        cursor = str(payload.get("next_cursor") or "")
+        pages += 1
+        if not cursor:
+            break
+        if pages >= 100:
+            raise RuntimeError("Contribution intake exceeded 10,000 records; refusing an incomplete catalogue rebuild.")
+    return records
+
+
 def push_contribution_results(results, contribution_ids, token):
     if not token:
         raise SystemExit("CONTRIBUTION_INTAKE_TOKEN is missing; refusing to store contribution results without authentication.")
@@ -609,13 +633,7 @@ def main():
         raise SystemExit("CONTRIBUTION_INTAKE_TOKEN is missing; refusing to read or write private contributions.")
     results = load_json(RESULTS_PATH, {"contributions": {}})
     if args.phase == "process":
-        request = Request(INTAKE_URL, headers={
-            "Authorization": "Bearer " + token,
-            "User-Agent": "CinemaWatcherContributionProcessor/1.0",
-        })
-        with urlopen(request, timeout=25) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        records = payload.get("contributions", [])
+        records = fetch_contributions(token)
         # D1 is authoritative for user-submitted content and its audit timeline.
         for item in records:
             contribution_id = str(item.get("id") or "")
