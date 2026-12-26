@@ -158,10 +158,17 @@ async function syncMovieProcessing(env){
     env.DB.prepare("SELECT id,title,year,status,result_message FROM movie_contributions ORDER BY updated_at DESC").all(),
     readContributionResults(env)
   ]);
+  const catalogImportIds=new Set(await Promise.all(catalog.map(importedId)));
+  const waitingImportIds=new Set(await Promise.all(waiting.map(importedId)));
   for(const contribution of contributionRows.results||[]){
     const result=contributionResults.contributions?.[contribution.id]||{};
-    const mapped=contributionStatus(result);
-    const msg=result.message||contribution.result_message||"Contribution saved. Waiting for its next automatic processing cycle.";
+    let effectiveStatus=result.status||contribution.status||"queued";
+    if(result.import_id&&effectiveStatus==="ready_to_publish"){
+      if(catalogImportIds.has(result.import_id))effectiveStatus="published";
+      else if(waitingImportIds.has(result.import_id))effectiveStatus="scheduled";
+    }
+    const mapped=contributionStatus({status:effectiveStatus});
+    const msg=effectiveStatus==="published"?"Verified: the submitted movie is present in the public catalogue.":effectiveStatus==="scheduled"?"The submitted movie passed importer checks and is scheduled for release.":result.message||contribution.result_message||"Contribution saved. Waiting for its next automatic processing cycle.";
     await recordMovie(env,{id:"contribution-"+contribution.id,title:contribution.title,year:contribution.year,source:"manual",step:mapped.step,state:mapped.state,message:msg,run_id:result.run_id,run_url:result.run_url});
   }
   const mods=await env.DB.prepare("SELECT movie_id,status FROM waiting_moderation").all(),modMap=new Map((mods.results||[]).map(x=>[x.movie_id,x.status]));
