@@ -52,6 +52,17 @@ jobs:
               output.write(f"daily_release_limit={release_limit}\n")
           print(f"Daily candidate limit: {candidate_limit}; Archive search-query limit: {query_limit}; release limit: {release_limit}")
           PY
+      - name: Create and rotate private contribution intake token
+        id: intake-token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          token="$(openssl rand -hex 32)"
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+          printf '%s' "$token" | npx --yes wrangler@4 secret put CONTRIBUTION_INTAKE_TOKEN
       - name: Discover candidates within the daily limits
         env:
           TZ: Asia/Dhaka
@@ -62,6 +73,7 @@ jobs:
         env:
           TZ: Asia/Dhaka
           CONTRIBUTION_INTAKE_URL: https://cinema.wacher.workers.dev/api/contribution-intake
+          CONTRIBUTION_INTAKE_TOKEN: ${{ steps.intake-token.outputs.token }}
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_SERVER_URL: ${{ github.server_url }}
           GITHUB_REPOSITORY: ${{ github.repository }}
