@@ -37,12 +37,6 @@ FIELDS = [
     "title",
     "year",
     "language",
-    "director",
-    "category",
-    "tags",
-    "description",
-    "poster_url",
-    "subtitle_url",
     "source_name",
     "source_url",
     "torrent_url",
@@ -63,6 +57,12 @@ FIELDS = [
     "license",
     "notes",
     "release_date",
+    "director",
+    "category",
+    "tags",
+    "description",
+    "poster_url",
+    "subtitle_url",
 ]
 
 
