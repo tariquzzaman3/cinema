@@ -73,6 +73,15 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(found[0]["url"], "https://archive.org/download/sample-item/film_archive.torrent")
         self.assertEqual(discover_films.video_files(files), ["film.mp4"])
 
+    def test_rights_research_links_include_official_title_searches(self):
+        links = discover_films.rights_research_links("Sita Sings the Blues")
+        urls = {item["label"]: item["url"] for item in links}
+        loc = next(url for label, url in urls.items() if "Library of Congress" in label)
+        self.assertIn("Sita+Sings+the+Blues", loc)
+        self.assertTrue(any("archives.gov" in url for url in urls.values()))
+        self.assertTrue(any("publicrecords.copyright.gov" in url for url in urls.values()))
+        self.assertTrue(any("copyrightoffice.gov.bd" in url for url in urls.values()))
+
     def test_candidate_requires_both_video_and_torrent(self):
         base = {
             "metadata": {
