@@ -96,6 +96,10 @@ async function saveContribution(req,env){
   const normalized=baseNormalized+(year?"|"+year:"");
   let old=await env.DB.prepare("SELECT id,details_json,result_json FROM movie_contributions WHERE normalized_title=?").bind(normalized).first();
   if(!old&&year)old=await env.DB.prepare("SELECT id,details_json,result_json FROM movie_contributions WHERE normalized_title=? AND (year IS NULL OR year='') ORDER BY created_at DESC LIMIT 1").bind(baseNormalized).first();
+  if(!old&&!year){
+    const matches=await env.DB.prepare("SELECT id,details_json,result_json FROM movie_contributions WHERE normalized_title LIKE ? ORDER BY updated_at DESC LIMIT 2").bind(baseNormalized+"|%").all();
+    if((matches.results||[]).length===1)old=matches.results[0];
+  }
   const id=old?.id||crypto.randomUUID();let merged={},priorResult=null;
   try{merged=old?JSON.parse(old.details_json||"{}"):{};}catch{}
   try{priorResult=old?.result_json?JSON.parse(old.result_json):null;}catch{}
