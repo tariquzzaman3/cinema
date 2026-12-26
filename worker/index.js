@@ -38,7 +38,7 @@ async function importedId(movie){return "import-"+(await sha256([movie.title||""
 async function readImported(env,path){const a=await env.ASSETS.fetch(new Request(new URL(path,"https://assets.invalid")));if(!a.ok)return[];const d=await a.json();return Array.isArray(d)?d:(d.movies||[]);}
 async function readCandidates(env){const a=await env.ASSETS.fetch(new Request(new URL("/data/discovery-candidates.json","https://assets.invalid")));if(!a.ok)return[];const d=await a.json();return Array.isArray(d.candidates)?d.candidates:[];}
 async function readContributionResults(env){const a=await env.ASSETS.fetch(new Request(new URL("/data/contribution-results.json","https://assets.invalid")));if(!a.ok)return{contributions:{}};try{const d=await a.json();return d&&d.contributions?d:{contributions:{}};}catch{return{contributions:{}};}}
-async function contributionIntake(env){const r=await env.DB.prepare("SELECT id,title,year,details_json,created_at,updated_at FROM movie_contributions ORDER BY updated_at ASC LIMIT 200").all();return json({ok:true,contributions:(r.results||[]).map(x=>{let details={};try{details=JSON.parse(x.details_json||"{}");}catch{}delete details.notes;return{id:x.id,title:x.title,year:x.year,details,created_at:x.created_at,updated_at:x.updated_at};})});}
+async function contributionIntake(env){const r=await env.DB.prepare("SELECT id,title,year,details_json,created_at,updated_at FROM movie_contributions ORDER BY updated_at DESC LIMIT 200").all();return json({ok:true,contributions:(r.results||[]).map(x=>{let details={};try{details=JSON.parse(x.details_json||"{}");}catch{}delete details.notes;return{id:x.id,title:x.title,year:x.year,details,created_at:x.created_at,updated_at:x.updated_at};})});}
 function validMagnet(value){try{const raw=String(value||"");if(!raw.startsWith("magnet:?"))return false;const params=new URLSearchParams(raw.slice(8));const xt=params.get("xt")||"";return /^urn:btih:(?:[a-f0-9]{40}|[a-z2-7]{32})$/i.test(xt);}catch{return false;}}
 function contributionStatus(result){const status=String(result?.status||"queued");if(status==="published")return{step:"publication_verification",state:"published"};if(status==="rejected")return{step:"rights_review",state:"rejected"};if(status==="scheduled"||status==="submitted_to_importer")return{step:"import_queue",state:"pending"};if(status==="ready_to_publish")return{step:"catalogue_generation",state:"pending"};if(status==="needs_more_information")return{step:"rights_review",state:"needs_human_review"};if(status==="searching"||status==="retry")return{step:"metadata",state:"running"};return{step:"submission",state:"pending"};}
 async function saveContribution(req,env){
@@ -196,7 +196,7 @@ const mm=p.match(/^\/messages\/([0-9a-f-]{36})$/i);if(mm&&req.method==="PATCH"){
 if(p==="/candidates"&&req.method==="GET")return json({ok:true,candidates:await readCandidates(env)});
 if(p==="/contributions"&&req.method==="GET"){
   const [rows,events,results,catalog,waiting]=await Promise.all([
-    env.DB.prepare("SELECT id,title,year,details_json,status,created_at,updated_at FROM movie_contributions ORDER BY updated_at DESC LIMIT 200").all(),
+    env.DB.prepare("SELECT id,title,year,details_json,status,result_message,created_at,updated_at FROM movie_contributions ORDER BY updated_at DESC LIMIT 200").all(),
     env.DB.prepare("SELECT contribution_id,event_type,status,message,created_at FROM movie_contribution_events ORDER BY created_at ASC").all(),
     readContributionResults(env),readImported(env,"/data/catalog.json"),readImported(env,"/data/waiting.json")
   ]);
@@ -208,8 +208,13 @@ if(p==="/contributions"&&req.method==="GET"){
     let status=result.status||row.status||"queued",message=result.message||row.result_message||"Waiting for automatic processing.";
     if(status==="ready_to_publish"){
       const match=movie=>String(movie.title||"").toLowerCase()===row.title.toLowerCase()&&(!row.year||String(movie.year||"")===String(row.year));
-      if(catalog.some(match)){status="published";message="The movie is present in the live catalogue.";}
-      else if(waiting.some(match)){status="scheduled";message="Rights checks passed. The movie is in the scheduled release queue.";}
+      const exactMatch=movie=>result.import_id?importedId(movie).then(id=>id===result.import_id):Promise.resolve(match(movie));
+      const [isLive,isWaiting]=await Promise.all([
+        Promise.all(catalog.map(exactMatch)).then(values=>values.some(Boolean)),
+        Promise.all(waiting.map(exactMatch)).then(values=>values.some(Boolean))
+      ]);
+      if(isLive){status="published";message="Verified: the matching movie record is present in the live catalogue.";}
+      else if(isWaiting){status="scheduled";message="The importer approved the matching record. It is in the scheduled release queue.";}
     }
     const timeline=[...(eventMap.get(row.id)||[]),...(Array.isArray(result.timeline)?result.timeline:[])];
     return {id:row.id,title:row.title,year:row.year,details,status,message,result,created_at:row.created_at,updated_at:row.updated_at,timeline};
