@@ -364,6 +364,28 @@ def search_archive(cutoff, title=None, fetcher=None):
     return payload.get("response", {}).get("docs", [])
 
 
+def rights_research_links(title):
+    """Provide official catalogue and rights-register lookup pages for human review."""
+    return [
+        {
+            "label": "Library of Congress film and video search",
+            "url": "https://www.loc.gov/film-and-videos/?" + urlencode({"q": title}),
+        },
+        {
+            "label": "U.S. National Archives Catalog (search title manually)",
+            "url": "https://catalog.archives.gov/",
+        },
+        {
+            "label": "U.S. Copyright Office Public Records (search title manually)",
+            "url": "https://publicrecords.copyright.gov/",
+        },
+        {
+            "label": "Bangladesh Copyright Office (register and rights enquiries)",
+            "url": "https://copyrightoffice.gov.bd/",
+        },
+    ]
+
+
 def _matching_leads(title, leads):
     key = normalize_title(title)
     return [lead for lead in leads if normalize_title(lead.get("title")) == key]
@@ -425,6 +447,7 @@ def _create_candidate(doc, as_of, cutoff, fetcher, leads):
         "candidate_torrent_files": [x["name"] for x in torrents],
         "candidate_torrent_urls": [x["url"] for x in torrents],
         "discovery_sources": unique_sources,
+        "rights_research_links": rights_research_links(title),
         "discovered_on": as_of.isoformat(),
         "review_status": "needs_human_rights_review",
         "screening_note": (
@@ -458,6 +481,7 @@ def licensed_sample_candidate(title, year, filename, torrent_url, as_of):
         "candidate_torrent_files": [filename],
         "candidate_torrent_urls": [torrent_url],
         "discovery_sources": [source],
+        "rights_research_links": rights_research_links(title),
         "discovered_on": as_of.isoformat(),
         "review_status": "needs_human_rights_review",
         "screening_note": (
