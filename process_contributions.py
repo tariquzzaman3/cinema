@@ -205,6 +205,8 @@ def add_timeline(result, step, status, message, links=None):
     run_id = os.environ.get("GITHUB_RUN_ID", "")
     if run_id:
         event["run_url"] = f"{server}/{repository}/actions/runs/{run_id}"
+        result["run_id"] = run_id
+        result["run_url"] = event["run_url"]
     timeline = result.setdefault("timeline", [])
     timeline.append(event)
     result["timeline"] = timeline[-50:]
