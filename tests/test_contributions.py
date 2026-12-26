@@ -106,7 +106,7 @@ class ContributionProcessingTests(unittest.TestCase):
         result = results["contributions"]["c3"]
         self.assertEqual(result["status"], "needs_more_information")
         self.assertEqual(queue["candidates"][0]["magnet_uri"], record["details"]["magnet_uri"])
-        self.assertIn("not downloaded", queue["candidates"][0]["screening_note"])
+        self.assertIn("did not download the video", queue["candidates"][0]["screening_note"])
 
     def test_source_page_contribution_is_recorded_as_research_lead(self):
         record = {
@@ -127,7 +127,7 @@ class ContributionProcessingTests(unittest.TestCase):
         result = results["contributions"]["source-c1"]
         self.assertEqual(result["status"], "needs_more_information")
         self.assertEqual(queue["candidates"][0]["source_url"], record["details"]["source_url"])
-        self.assertIn("not been scraped", queue["candidates"][0]["screening_note"])
+        self.assertIn("has not scraped it", queue["candidates"][0]["screening_note"])
 
     def test_title_contribution_waits_when_daily_search_budget_is_used(self):
         record = {
