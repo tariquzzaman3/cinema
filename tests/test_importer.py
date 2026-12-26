@@ -83,6 +83,26 @@ class ImporterReleaseTests(unittest.TestCase):
         self.assertEqual(review, [])
         self.assertEqual(len(waiting), 1)
 
+    def test_catalogue_keeps_poster_subtitle_category_and_tags(self):
+        row = valid_row("Metadata film", date.today().isoformat())
+        row.update({
+            "category": "Animation",
+            "tags": "Classic, Family",
+            "description": "An openly licensed animated short.",
+            "director": "Example Director",
+            "poster_url": "https://example.org/poster.jpg",
+            "subtitle_url": "https://example.org/subtitles.vtt",
+        })
+        approved, catalogue, waiting, review = self.run_import([row])
+        self.assertEqual(len(catalogue), 1)
+        movie = catalogue[0]
+        self.assertEqual(movie["category"], "Animation")
+        self.assertEqual(movie["tags"], ["Classic", "Family"])
+        self.assertEqual(movie["poster_url"], "https://example.org/poster.jpg")
+        self.assertEqual(movie["subtitle_url"], "https://example.org/subtitles.vtt")
+        self.assertEqual(movie["director"], "Example Director")
+        self.assertEqual(review, [])
+
     def test_third_passed_film_waits_for_next_day(self):
         today = date.today().isoformat()
         tomorrow = date.fromordinal(date.today().toordinal() + 1).isoformat()
