@@ -39,7 +39,8 @@ RESTORATION_STATUSES = APPROVED_RIGHTS | {"not_applicable", "unverified", "rejec
 SOURCE_ACCESS_STATUSES = {"manual_only", "automation_allowed", "permission_granted", "not_checked", "prohibited"}
 
 IMPORT_FIELDS = [
-    "title", "year", "language", "source_name", "source_url", "torrent_url",
+    "title", "year", "language", "director", "category", "tags", "description",
+    "poster_url", "subtitle_url", "source_name", "source_url", "torrent_url",
     "magnet_uri", "video_rights_status", "video_rights_evidence_url",
     "audio_track_description", "audio_rights_status", "audio_rights_evidence_url",
     "restoration_rights_status", "restoration_rights_evidence_url",
@@ -112,6 +113,12 @@ def package_row(item):
         "title": str(item.get("title") or "").strip(),
         "year": str(item.get("year") or "").strip(),
         "language": str(details.get("language") or "").strip(),
+        "director": str(details.get("director") or "").strip(),
+        "category": str(details.get("category") or "Classic").strip(),
+        "tags": str(details.get("tags") or "").strip(),
+        "description": str(details.get("description") or "").strip(),
+        "poster_url": str(details.get("poster_url") or "").strip(),
+        "subtitle_url": str(details.get("subtitle_url") or "").strip(),
         "source_name": str(details.get("source_name") or "Archive 07 contribution").strip(),
         "source_url": str(details.get("source_url") or "").strip(),
         "torrent_url": str(details.get("torrent_url") or "").strip(),
