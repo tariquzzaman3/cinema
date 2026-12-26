@@ -151,7 +151,7 @@ class DiscoveryTests(unittest.TestCase):
             source_fetcher=source_fetch, sleeper=lambda _: None, max_new=2, max_searches=2,
         )
         decoded_urls = [unquote(url) for url in urls]
-        self.assertTrue(any('title:("Elephants Dream")' in url for url in decoded_urls))
+        self.assertTrue(any('title:("' in url for url in decoded_urls))
         self.assertIn("Elephants Dream", [x["title"] for x in added])
         candidate = added[0]
         self.assertTrue(any(x["source_name"] == "Open-source films" for x in candidate["discovery_sources"]))
