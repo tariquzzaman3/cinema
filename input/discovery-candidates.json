@@ -1,3 +1,110 @@
 {
-  "candidates": []
+  "candidates": [
+    {
+      "identifier": "utorrent-licensed-sample-sintel",
+      "title": "Sintel",
+      "year": 2010,
+      "creator": "Blender Foundation",
+      "source_name": "µTorrent – Licensed Sample Torrents",
+      "source_url": "https://www.utorrent.com/licensed-samples/",
+      "declared_license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "license_claim_type": "source_listed",
+      "license_claim_source": "https://www.utorrent.com/licensed-samples/",
+      "license_claim_label": "CC BY 3.0 (stated by µTorrent)",
+      "candidate_video_files": [],
+      "candidate_torrent_files": [
+        "Sintel.torrent"
+      ],
+      "candidate_torrent_urls": [
+        "https://d2rkvwn9o31ezi.cloudfront.net/Sintel.torrent"
+      ],
+      "discovery_sources": [
+        {
+          "source_name": "µTorrent – Licensed Sample Torrents",
+          "source_url": "https://www.utorrent.com/licensed-samples/",
+          "source_list_url": "https://www.utorrent.com/licensed-samples/",
+          "source_claim": "The µTorrent page states that this sample is used pursuant to CC BY 3.0; confirm exact rights and territory.",
+          "source_kind": "licensed_sample_torrent"
+        }
+      ],
+      "rights_research_links": [
+        {
+          "label": "Library of Congress film and video search",
+          "url": "https://www.loc.gov/film-and-videos/?q=Sintel"
+        },
+        {
+          "label": "U.S. National Archives Catalog (search title manually)",
+          "url": "https://catalog.archives.gov/"
+        },
+        {
+          "label": "U.S. Copyright Office Public Records (search title manually)",
+          "url": "https://publicrecords.copyright.gov/"
+        },
+        {
+          "label": "Bangladesh Copyright Office (register and rights enquiries)",
+          "url": "https://copyrightoffice.gov.bd/"
+        }
+      ],
+      "discovered_on": "2026-12-26",
+      "review_status": "needs_human_rights_review",
+      "screening_note": "µTorrent lists this direct sample torrent and states that the sample is used under CC BY 3.0. This source statement is a discovery lead, not final legal clearance. Confirm the exact torrent contents, soundtrack, restoration, rights-holder authority, Bangladesh distribution permission, and source-access terms before publication."
+    },
+    {
+      "identifier": "utorrent-licensed-sample-tearsofsteel",
+      "title": "Tears of Steel",
+      "year": 2012,
+      "creator": "Blender Foundation",
+      "source_name": "µTorrent – Licensed Sample Torrents",
+      "source_url": "https://www.utorrent.com/licensed-samples/",
+      "declared_license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "license_claim_type": "source_listed",
+      "license_claim_source": "https://www.utorrent.com/licensed-samples/",
+      "license_claim_label": "CC BY 3.0 (stated by µTorrent)",
+      "candidate_video_files": [],
+      "candidate_torrent_files": [
+        "Tears_of_Steel.torrent"
+      ],
+      "candidate_torrent_urls": [
+        "https://d2rkvwn9o31ezi.cloudfront.net/Tears%20of%20Steel.torrent"
+      ],
+      "discovery_sources": [
+        {
+          "source_name": "µTorrent – Licensed Sample Torrents",
+          "source_url": "https://www.utorrent.com/licensed-samples/",
+          "source_list_url": "https://www.utorrent.com/licensed-samples/",
+          "source_claim": "The µTorrent page states that this sample is used pursuant to CC BY 3.0; confirm exact rights and territory.",
+          "source_kind": "licensed_sample_torrent"
+        }
+      ],
+      "rights_research_links": [
+        {
+          "label": "Library of Congress film and video search",
+          "url": "https://www.loc.gov/film-and-videos/?q=Tears+of+Steel"
+        },
+        {
+          "label": "U.S. National Archives Catalog (search title manually)",
+          "url": "https://catalog.archives.gov/"
+        },
+        {
+          "label": "U.S. Copyright Office Public Records (search title manually)",
+          "url": "https://publicrecords.copyright.gov/"
+        },
+        {
+          "label": "Bangladesh Copyright Office (register and rights enquiries)",
+          "url": "https://copyrightoffice.gov.bd/"
+        }
+      ],
+      "discovered_on": "2026-12-26",
+      "review_status": "needs_human_rights_review",
+      "screening_note": "µTorrent lists this direct sample torrent and states that the sample is used under CC BY 3.0. This source statement is a discovery lead, not final legal clearance. Confirm the exact torrent contents, soundtrack, restoration, rights-holder authority, Bangladesh distribution permission, and source-access terms before publication."
+    }
+  ],
+  "manual_only_sources": [
+    {
+      "source_name": "Letterboxd – Public Domain list",
+      "source_url": "https://letterboxd.com/robbob01/list/public-domain/",
+      "access_mode": "manual_only",
+      "note": "Manual reference only. Do not scrape or export list contents without Letterboxd authorisation."
+    }
+  ]
 }

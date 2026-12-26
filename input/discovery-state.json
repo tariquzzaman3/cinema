@@ -1,3 +1,2155 @@
 {
-  "seen_identifiers": []
+  "seen_identifiers": [
+    "utorrent-licensed-sample-sintel",
+    "utorrent-licensed-sample-tearsofsteel"
+  ],
+  "daily_search_counts": {
+    "2026-12-26": 1
+  },
+  "daily_counts": {
+    "2026-12-26": 2
+  },
+  "source_leads": [
+    {
+      "title": "The Draughtsmen Clash",
+      "year": 1996,
+      "sources": [
+        {
+          "source_name": "Wikipedia – List of open-source films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Draughtsmen_Clash",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_open-source_films",
+          "source_claim": "CC BY-SA",
+          "source_kind": "open_source"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Elephants Dream",
+      "year": 2006,
+      "sources": [
+        {
+          "source_name": "Wikipedia – List of open-source films",
+          "source_url": "https://en.wikipedia.org/wiki/Elephants_Dream",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_open-source_films",
+          "source_claim": "by 2.5",
+          "source_kind": "open_source"
+        },
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Juju Factory",
+      "year": 2007,
+      "sources": [
+        {
+          "source_name": "Wikipedia – List of open-source films",
+          "source_url": "https://en.wikipedia.org/wiki/Juju_Factory",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_open-source_films",
+          "source_claim": "CC BY-SA",
+          "source_kind": "open_source"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Big Buck Bunny",
+      "year": 2008,
+      "sources": [
+        {
+          "source_name": "Wikipedia – List of open-source films",
+          "source_url": "https://en.wikipedia.org/wiki/Big_Buck_Bunny",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_open-source_films",
+          "source_claim": "by 3.0",
+          "source_kind": "open_source"
+        },
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Sita Sings the Blues",
+      "year": 2009,
+      "sources": [
+        {
+          "source_name": "Wikipedia – List of open-source films",
+          "source_url": "https://en.wikipedia.org/wiki/Sita_Sings_the_Blues",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_open-source_films",
+          "source_claim": "CC0 1.0",
+          "source_kind": "open_source"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Seder-Masochism",
+      "year": 2018,
+      "sources": [
+        {
+          "source_name": "Wikipedia – List of open-source films",
+          "source_url": "https://en.wikipedia.org/wiki/Seder-Masochism",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_open-source_films",
+          "source_claim": "CC0 1.0",
+          "source_kind": "open_source"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Valkaama",
+      "year": 2010,
+      "sources": [
+        {
+          "source_name": "Wikipedia – List of open-source films",
+          "source_url": "https://en.wikipedia.org/wiki/List_of_open-source_films",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_open-source_films",
+          "source_claim": "CC BY SA 3.0",
+          "source_kind": "open_source"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Sintel",
+      "year": 2010,
+      "sources": [
+        {
+          "source_name": "Wikipedia – List of open-source films",
+          "source_url": "https://en.wikipedia.org/wiki/Sintel",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_open-source_films",
+          "source_claim": "CC BY 3.0",
+          "source_kind": "open_source"
+        },
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Tears of Steel",
+      "year": 2012,
+      "sources": [
+        {
+          "source_name": "Wikipedia – List of open-source films",
+          "source_url": "https://en.wikipedia.org/wiki/Tears_of_Steel",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_open-source_films",
+          "source_claim": "CC BY 3.0",
+          "source_kind": "open_source"
+        },
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Spring",
+      "year": 2019,
+      "sources": [
+        {
+          "source_name": "Wikipedia – List of open-source films",
+          "source_url": "https://en.wikipedia.org/wiki/Spring_(2019_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_open-source_films",
+          "source_claim": "CC BY 4.0",
+          "source_kind": "open_source"
+        },
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Africa Screams",
+      "year": 1949,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Africa_Screams",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Algiers",
+      "year": 1938,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Algiers_(1938_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Aladdin and His Wonderful Lamp",
+      "year": 1939,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Aladdin_and_His_Wonderful_Lamp",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Amazing Mr. X",
+      "year": 1948,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Amazing_Mr._X",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Angel and the Badman",
+      "year": 1947,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Angel_and_the_Badman",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Animal Kingdom",
+      "year": 1932,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Animal_Kingdom_(1932_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "At War with the Army",
+      "year": 1950,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/At_War_with_the_Army",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Attack of the Giant Leeches",
+      "year": 1959,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Attack_of_the_Giant_Leeches",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Bat",
+      "year": 1959,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Bat_(1959_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Beat the Devil",
+      "year": 1953,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Beat_the_Devil_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Becky Sharp",
+      "year": 1935,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Becky_Sharp_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Behind Office Doors",
+      "year": 1931,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Behind_Office_Doors",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Big Wheel",
+      "year": 1949,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Big_Wheel_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Bird of Paradise",
+      "year": 1932,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Bird_of_Paradise_(1932_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Blood on the Sun",
+      "year": 1945,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Blood_on_the_Sun",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Blue Steel",
+      "year": 1934,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Blue_Steel_(1934_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Bowery at Midnight",
+      "year": 1942,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Bowery_at_Midnight",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Brain That Wouldn't Die",
+      "year": 1962,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Brain_That_Wouldn%27t_Die",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Brideless Groom",
+      "year": 1947,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Brideless_Groom",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "A Bucket of Blood",
+      "year": 1959,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/A_Bucket_of_Blood",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Captain Kidd",
+      "year": 1945,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Captain_Kidd_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Carnival of Souls",
+      "year": 1962,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Carnival_of_Souls",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Charade",
+      "year": 1963,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Charade_(1963_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Chase",
+      "year": 1946,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Chase_(1946_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Cyrano de Bergerac",
+      "year": 1950,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Cyrano_de_Bergerac_(1950_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Deadly Companions",
+      "year": 1961,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Deadly_Companions",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Dementia 13",
+      "year": 1963,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Dementia_13",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Detour",
+      "year": 1945,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Detour_(1945_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Devil Bat",
+      "year": 1940,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Devil_Bat",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Disorder in the Court",
+      "year": 1936,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Disorder_in_the_Court",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "D.O.A.",
+      "year": 1950,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/D.O.A._(1949_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Emperor Jones",
+      "year": 1933,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Emperor_Jones_(1933_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Father's Little Dividend",
+      "year": 1951,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Father%27s_Little_Dividend",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "A Farewell to Arms",
+      "year": 1932,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/A_Farewell_to_Arms_(1932_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Fear and Desire",
+      "year": 1953,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Fear_and_Desire",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Flying Deuces",
+      "year": 1939,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Flying_Deuces",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Front Page",
+      "year": 1931,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Front_Page_(1931_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Glen or Glenda",
+      "year": 1953,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Glen_or_Glenda",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Go for Broke!",
+      "year": 1951,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Go_for_Broke!_(1951_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Gorilla",
+      "year": 1939,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Gorilla_(1939_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Great Flamarion",
+      "year": 1945,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Great_Flamarion",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Gulliver's Travels",
+      "year": 1939,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Gulliver%27s_Travels_(1939_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "His Girl Friday",
+      "year": 1940,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/His_Girl_Friday",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Hitch-Hiker",
+      "year": 1953,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Hitch-Hiker",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Hunchback of Notre Dame",
+      "year": 1939,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Hunchback_of_Notre_Dame_(1939_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Indestructible Man",
+      "year": 1956,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Indestructible_Man",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Inspector General",
+      "year": 1949,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Inspector_General_(1949_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "It's a Wonderful Life",
+      "year": 1946,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/It%27s_a_Wonderful_Life",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Jack and the Beanstalk",
+      "year": 1952,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Jack_and_the_Beanstalk_(1952_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Jackie Robinson Story",
+      "year": 1950,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Jackie_Robinson_Story",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Joe Louis Story",
+      "year": 1953,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Joe_Louis_Story",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Kansas City Confidential",
+      "year": 1952,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Kansas_City_Confidential",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Kept Husbands",
+      "year": 1931,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Kept_Husbands",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Lady Refuses",
+      "year": 1931,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Lady_Refuses",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Last Man on Earth",
+      "year": 1964,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Last_Man_on_Earth_(1964_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Last Time I Saw Paris",
+      "year": 1954,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Last_Time_I_Saw_Paris",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Letter of Introduction",
+      "year": 1938,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Letter_of_Introduction_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Life with Father",
+      "year": 1947,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Life_with_Father_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Little Princess",
+      "year": 1939,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Little_Princess_(1939_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Little Shop of Horrors",
+      "year": 1960,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Little_Shop_of_Horrors",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Lonely Wives",
+      "year": 1931,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Lonely_Wives",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Love Affair",
+      "year": 1939,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Love_Affair_(1939_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Love Laughs at Andy Hardy",
+      "year": 1945,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Love_Laughs_at_Andy_Hardy",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Lucky Texan",
+      "year": 1934,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Lucky_Texan",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Made for Each Other",
+      "year": 1939,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Made_for_Each_Other_(1939_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Malice in the Palace",
+      "year": 1949,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Malice_in_the_Palace",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Man from Utah",
+      "year": 1934,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Man_from_Utah",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Man with the Golden Arm",
+      "year": 1955,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Man_with_the_Golden_Arm",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Maniac",
+      "year": 1934,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Maniac_(1934_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "March of the Wooden Soldiers",
+      "year": 1950,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/March_of_the_Wooden_Soldiers",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "McLintock!",
+      "year": 1963,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/McLintock!",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Meet John Doe",
+      "year": 1941,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Meet_John_Doe",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Millie",
+      "year": 1931,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Millie_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Mr. Imperium",
+      "year": 1951,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Mr._Imperium",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "My Dear Secretary",
+      "year": 1948,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/My_Dear_Secretary",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "My Favorite Brunette",
+      "year": 1947,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/My_Favorite_Brunette",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "My Man Godfrey",
+      "year": 1936,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/My_Man_Godfrey",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Nothing Sacred",
+      "year": 1937,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Nothing_Sacred_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Of Human Bondage",
+      "year": 1934,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Of_Human_Bondage_(1934_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Our Town",
+      "year": 1940,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Our_Town_(1940_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Outlaw",
+      "year": 1943,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Outlaw",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Painted Hills",
+      "year": 1951,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Painted_Hills",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Penny Serenade",
+      "year": 1941,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Penny_Serenade",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Plan 9 from Outer Space",
+      "year": 1959,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Plan_9_from_Outer_Space",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Popeye the Sailor Meets Ali Baba's Forty Thieves",
+      "year": 1937,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Popeye_the_Sailor_Meets_Ali_Baba%27s_Forty_Thieves",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Popeye the Sailor Meets Sindbad the Sailor",
+      "year": 1936,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Popeye_the_Sailor_Meets_Sindbad_the_Sailor",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Pot o' Gold",
+      "year": 1941,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Pot_o%27_Gold_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Quicksand",
+      "year": 1950,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Quicksand_(1950_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Rage at Dawn",
+      "year": 1955,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Rage_at_Dawn",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Rain",
+      "year": 1932,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Rain_(1932_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Randy Rides Alone",
+      "year": 1934,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Randy_Rides_Alone",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Red House",
+      "year": 1947,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Red_House_(1947_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Reefer Madness",
+      "year": 1936,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Reefer_Madness",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Riders of Destiny",
+      "year": 1933,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Riders_of_Destiny",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Road to Bali",
+      "year": 1952,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Road_to_Bali",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Rock, Rock, Rock!",
+      "year": 1956,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Rock,_Rock,_Rock_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Royal Wedding",
+      "year": 1951,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Royal_Wedding",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Sagebrush Trail",
+      "year": 1933,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Sagebrush_Trail",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Salt of the Earth",
+      "year": 1954,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Salt_of_the_Earth_(1954_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Santa Claus Conquers the Martians",
+      "year": 1964,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Santa_Claus_Conquers_the_Martians",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Santa Fe Trail",
+      "year": 1940,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Santa_Fe_Trail_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Scarlet Street",
+      "year": 1945,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Scarlet_Street",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Screaming Skull",
+      "year": 1958,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Screaming_Skull",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Second Chorus",
+      "year": 1940,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Second_Chorus",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Sing a Song of Six Pants",
+      "year": 1947,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Sing_a_Song_of_Six_Pants",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Sinners in Paradise",
+      "year": 1938,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Sinners_in_Paradise",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Snows of Kilimanjaro",
+      "year": 1952,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Snows_of_Kilimanjaro_(1952_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Southerner",
+      "year": 1945,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Southerner_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "A Star Is Born",
+      "year": 1937,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/A_Star_Is_Born_(1937_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Star Packer",
+      "year": 1934,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Star_Packer",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Strange Love of Martha Ivers",
+      "year": 1946,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Strange_Love_of_Martha_Ivers",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Stranger",
+      "year": 1946,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Stranger_(1946_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Suddenly",
+      "year": 1954,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Suddenly_(1954_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Superman (1940s cartoon series)",
+      "year": 1941,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Superman_(1940s_cartoons)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Swing High, Swing Low",
+      "year": 1937,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Swing_High,_Swing_Low_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Teenagers from Outer Space",
+      "year": 1959,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Teenagers_from_Outer_Space_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Terror",
+      "year": 1963,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Terror_(1963_film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Terror of Tiny Town",
+      "year": 1938,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Terror_of_Tiny_Town",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Three Guys Named Mike",
+      "year": 1951,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Three_Guys_Named_Mike",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Till the Clouds Roll By",
+      "year": 1946,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Till_the_Clouds_Roll_By",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Too Late for Tears",
+      "year": 1949,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Too_Late_for_Tears",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Topper Returns",
+      "year": 1941,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Topper_Returns",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Atoll K",
+      "year": 1951,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Atoll_K",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Vengeance Valley",
+      "year": 1951,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Vengeance_Valley",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "The Wasp Woman",
+      "year": 1959,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/The_Wasp_Woman",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "West of the Divide",
+      "year": 1934,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/West_of_the_Divide",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "White Zombie",
+      "year": 1932,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/White_Zombie_(film)",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Wives Under Suspicion",
+      "year": 1938,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Wives_Under_Suspicion",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Woman on the Run",
+      "year": 1950,
+      "sources": [
+        {
+          "source_name": "Wikipedia – U.S. public-domain films",
+          "source_url": "https://en.wikipedia.org/wiki/Woman_on_the_Run",
+          "source_list_url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "source_claim": "Listed as U.S. public-domain film",
+          "source_kind": "us_public_domain"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Caminandes: Llama Drama",
+      "year": 2013,
+      "sources": [
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Caminandes: Gran Dillama",
+      "year": 2013,
+      "sources": [
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Cosmos Laundromat: First Cycle",
+      "year": 2015,
+      "sources": [
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Caminandes: Llamigos",
+      "year": 2016,
+      "sources": [
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Agent 327: Operation Barbershop",
+      "year": 2017,
+      "sources": [
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Hero",
+      "year": 2018,
+      "sources": [
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Coffee Run",
+      "year": 2020,
+      "sources": [
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Sprite Fright",
+      "year": 2021,
+      "sources": [
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Charge",
+      "year": 2022,
+      "sources": [
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Wing It!",
+      "year": 2023,
+      "sources": [
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    },
+    {
+      "title": "Singularity",
+      "year": 2026,
+      "sources": [
+        {
+          "source_name": "Blender Studio – official Open Movies catalogue",
+          "source_url": "https://studio.blender.org/films/",
+          "source_list_url": "https://studio.blender.org/films/",
+          "source_claim": "Official open-movie catalogue entry; verify this film's specific licence and torrent.",
+          "source_kind": "blender_open_movie"
+        }
+      ],
+      "last_searched_on": ""
+    }
+  ],
+  "source_leads_refreshed_on": "2026-12-26",
+  "last_run_date": "2026-12-26",
+  "last_run_added": 2,
+  "last_run_archive_queries": 1,
+  "today_total_added": 2,
+  "today_searches": 1
 }
