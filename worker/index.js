@@ -9,7 +9,7 @@ function requestCountry(req){return String(req.cf?.country||"").trim().toUpperCa
 function isAdminResource(path){return path===ADMIN_PAGE||path===ADMIN_PAGE+"/"||path===ADMIN_ASSET||path===API||path.startsWith(API+"/")||path==="/record-room.css"||path==="/record-room.js"||path==="/api/movie-processing-event"||path==="/api/pipeline-status";}
 function isContactResource(path){return path==="/contact"||path==="/contact/"||path==="/contact.html"||path==="/api/contact";}
 function isPublicSettingsRead(req,url){return url.pathname==="/api/public-settings"&&req.method==="GET";}
-function isContributionAutomationRoute(req,url){return (url.pathname==="/api/contribution-intake"&&req.method==="GET")||(url.pathname==="/api/contribution-results"&&req.method==="POST");}
+function isContributionAutomationRoute(req,url){return (url.pathname==="/api/contribution-intake"&&req.method==="GET")||(url.pathname==="/api/contribution-results"&&req.method==="POST")||(url.pathname==="/api/catalog-sync"&&req.method==="POST");}
 function territoryBlocked(req,url){return !isAdminResource(url.pathname)&&!isContactResource(url.pathname)&&!isPublicSettingsRead(req,url)&&!isContributionAutomationRoute(req,url)&&requestCountry(req)!==BANGLADESH_COUNTRY;}
 function territoryBlockedResponse(){return new Response("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex,nofollow'><title>Bangladesh access only — Cinema Watcher</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:#090b10;color:#f4f6fb;font:16px system-ui;text-align:center}.box{max-width:560px}.muted{color:#9aa4b5;line-height:1.7}</style></head><body><main class='box'><h1>Cinema Watcher is available only in Bangladesh</h1><p class='muted'>Access to the film library and streaming service is limited to visitors whose connection is located in Bangladesh.</p><p class='muted'>Need to report a problem or copyright concern? <a href='/contact' style='color:#b7f36b'>Contact Cinema Watcher</a>.</p></main></body></html>",{status:451,headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-robots-tag":"noindex, nofollow"}});}
 const DEFAULT_SETTINGS = { categories:["Action","Comedy","Drama","Horror","Documentary","Animation"], tags:["Silent Film","B&W","Classic","Short Film"], dailyLimit:2, dailySearchLimit:2, dailyQueryLimit:2, automationEnabled:true, featuredFilmIds:[] };
@@ -34,8 +34,14 @@ async function authorized(req,env){const t=cookie(req);return !!t&&!!(await env.
 async function settings(env){const r=await env.DB.prepare("SELECT value_json FROM admin_settings WHERE setting_key='main'").first();try{return r?{...DEFAULT_SETTINGS,...JSON.parse(r.value_json)}:DEFAULT_SETTINGS;}catch{return DEFAULT_SETTINGS;}}
 async function publicSettingsResponse(env){const s=await settings(env);return json({categories:s.categories,tags:s.tags,dailyLimit:s.dailyLimit,dailySearchLimit:s.dailySearchLimit??2,dailyQueryLimit:s.dailyQueryLimit??2,automationEnabled:s.automationEnabled,featuredFilmIds:s.featuredFilmIds||[]});}
 function https(v){try{return new URL(v).protocol==="https:";}catch{return false;}}
-async function importedId(movie){return "import-"+(await sha256([movie.title||"",movie.year||"",movie.magnet_uri||movie.torrent_url||"",movie.source_url||""].join("|"))).slice(0,32);}
+async function importedId(movie){if(movie?.id)return String(movie.id);return "import-"+(await sha256([movie.title||"",movie.year||"",movie.magnet_uri||movie.torrent_url||"",movie.source_url||""].join("|"))).slice(0,32);}
 async function readImported(env,path){const a=await env.ASSETS.fetch(new Request(new URL(path,"https://assets.invalid")));if(!a.ok)return[];const d=await a.json();return Array.isArray(d)?d:(d.movies||[]);}
+async function readPublishedMovies(env){
+  const active=await env.DB.prepare("SELECT active_generation FROM catalogue_state WHERE id=1").first();
+  if(!active?.active_generation)return[];
+  const rows=await env.DB.prepare("SELECT id,movie_json,magnet_uri FROM published_movies WHERE generation_id=? ORDER BY id ASC").bind(active.active_generation).all();
+  return(rows.results||[]).map(row=>{let movie={};try{movie=JSON.parse(row.movie_json||"{}");}catch{}return{...movie,id:row.id,magnet_uri:row.magnet_uri};});
+}
 async function readCandidates(env){const a=await env.ASSETS.fetch(new Request(new URL("/data/discovery-candidates.json","https://assets.invalid")));if(!a.ok)return[];const d=await a.json();return Array.isArray(d.candidates)?d.candidates:[];}
 async function contributionIntake(req,env){
   if(!env.CONTRIBUTION_INTAKE_TOKEN||!safeEqual(req.headers.get("Authorization")||"","Bearer "+env.CONTRIBUTION_INTAKE_TOKEN))return json({ok:false,error:"Contribution intake is not authorized."},401);
@@ -48,6 +54,51 @@ async function contributionIntake(req,env){
     try{result=x.result_json?JSON.parse(x.result_json):null;}catch{}
     return{id:x.id,title:x.title,year:x.year,details,result,created_at:x.created_at,updated_at:x.updated_at};
   }),next_cursor:rows.length===100?rows[rows.length-1].id:null});
+}
+async function writeCatalogueSync(req,env){
+  if(!env.CONTRIBUTION_INTAKE_TOKEN||!safeEqual(req.headers.get("Authorization")||"","Bearer "+env.CONTRIBUTION_INTAKE_TOKEN))return json({ok:false,error:"Catalogue sync is not authorized."},401);
+  let body;try{body=await bodyJson(req,300000);}catch{return json({ok:false,error:"Invalid catalogue payload."},400);}
+  const generation=String(body.generation_id||"");
+  if(!/^[a-zA-Z0-9-]{1,80}$/.test(generation))return json({ok:false,error:"Invalid catalogue generation."},400);
+  const movies=Array.isArray(body.movies)?body.movies:[];
+  if(movies.length>25)return json({ok:false,error:"Submit no more than 25 catalogue records per batch."},400);
+  const statements=[];
+  for(const item of movies){
+    const id=String(item?.id||"");
+    const movie=item?.movie;
+    const magnet=String(item?.magnet_uri||"");
+    if(!/^import-[0-9a-f]{32}$/i.test(id)||!movie||typeof movie!=="object"||Array.isArray(movie)||!String(movie.title||"").trim())return json({ok:false,error:"A catalogue record is missing its movie ID or title."},400);
+    const torrentUrl=(()=>{try{const u=new URL(magnet);return u.protocol==="https:"&&u.pathname.toLowerCase().endsWith(".torrent");}catch{return false;}})();
+    if(!validMagnet(magnet)&&!torrentUrl)return json({ok:false,error:"A published movie must have a valid magnet or HTTPS .torrent URL."},400);
+    for(const field of ["poster_url","subtitle_url","source_url"]){
+      if(movie[field]){try{if(new URL(String(movie[field])).protocol!=="https:")return json({ok:false,error:field+" must be HTTPS."},400);}catch{return json({ok:false,error:field+" must be a valid HTTPS URL."},400);}}
+    }
+    const safeMovie={
+      title:String(movie.title).slice(0,200),
+      year:String(movie.year||"").slice(0,4),
+      language:String(movie.language||"").slice(0,80),
+      director:String(movie.director||"").slice(0,200),
+      category:String(movie.category||"Classic").slice(0,80),
+      tags:Array.isArray(movie.tags)?movie.tags.slice(0,30).map(x=>String(x).slice(0,80)):[],
+      description:String(movie.description||"").slice(0,3000),
+      poster_url:String(movie.poster_url||"").slice(0,2000),
+      subtitle_url:String(movie.subtitle_url||"").slice(0,2000),
+      license:String(movie.license||"").slice(0,200),
+      source_name:String(movie.source_name||"").slice(0,200),
+      source_url:String(movie.source_url||"").slice(0,2000),
+      release_date:String(movie.release_date||"").slice(0,10)
+    };
+    statements.push(env.DB.prepare("INSERT INTO published_movies(generation_id,id,movie_json,magnet_uri,created_at) VALUES(?,?,?,?,?) ON CONFLICT(generation_id,id) DO UPDATE SET movie_json=excluded.movie_json,magnet_uri=excluded.magnet_uri")
+      .bind(generation,id,JSON.stringify(safeMovie),magnet,new Date().toISOString()));
+  }
+  if(statements.length)await env.DB.batch(statements);
+  if(body.finalize===true){
+    if(movies.length)return json({ok:false,error:"Finalize catalogue with an empty movie batch."},400);
+    const now=new Date().toISOString();
+    await env.DB.prepare("INSERT INTO catalogue_state(id,active_generation,updated_at) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET active_generation=excluded.active_generation,updated_at=excluded.updated_at").bind(generation,now).run();
+    await env.DB.prepare("DELETE FROM published_movies WHERE generation_id<>?").bind(generation).run();
+  }
+  return json({ok:true,stored:statements.length,finalized:body.finalize===true});
 }
 async function writeContributionResults(req,env){
   if(!env.CONTRIBUTION_INTAKE_TOKEN||!safeEqual(req.headers.get("Authorization")||"","Bearer "+env.CONTRIBUTION_INTAKE_TOKEN))return json({ok:false,error:"Contribution results are not authorized."},401);
@@ -200,7 +251,7 @@ async function syncMovieProcessing(env){
   }
   const [manual,waiting,catalog]=await Promise.all([
     env.DB.prepare("SELECT id,title,year,status,rights_status,rights_evidence_url,source_url,distribution_scope FROM admin_films ORDER BY created_at DESC").all(),
-    readImported(env,"/data/waiting.json"),readImported(env,"/data/catalog.json")
+    readImported(env,"/data/waiting.json"),readPublishedMovies(env)
   ]);
   for(const f of manual.results||[]){
     let step="rights_review",state="needs_human_review",message="Manual submission saved. Rights and exact media have not been verified.";
@@ -258,7 +309,7 @@ if(p==="/contributions"&&req.method==="GET"){
   const [rows,events,catalog,waiting]=await Promise.all([
     env.DB.prepare("SELECT id,title,year,details_json,status,result_message,result_json,created_at,updated_at FROM movie_contributions ORDER BY updated_at DESC LIMIT 200").all(),
     env.DB.prepare("SELECT contribution_id,event_type,status,message,created_at FROM movie_contribution_events ORDER BY created_at ASC").all(),
-    readImported(env,"/data/catalog.json"),readImported(env,"/data/waiting.json")
+    readPublishedMovies(env),readImported(env,"/data/waiting.json")
   ]);
   const eventMap=new Map();
   for(const event of events.results||[]){if(!eventMap.has(event.contribution_id))eventMap.set(event.contribution_id,[]);eventMap.get(event.contribution_id).push(event);}
@@ -357,4 +408,14 @@ if(p==="/settings"&&req.method==="GET")return json({ok:true,settings:await setti
 if(p==="/history"&&req.method==="GET"){const r=await env.DB.prepare("SELECT id,movie_id,movie_title,source,action,previous_status,new_status,note,created_at FROM film_history ORDER BY created_at DESC LIMIT 200").all();return json({ok:true,history:r.results||[]});}
 if(p==="/security"&&req.method==="GET"){const [e,l]=await Promise.all([env.DB.prepare("SELECT event_type,attempted_identity,ip_address,country,city,user_agent,details,created_at FROM security_events ORDER BY created_at DESC LIMIT 50").all(),lockState(env)]);return json({ok:true,events:e.results||[],lock:l});}
 if(p==="/overview"&&req.method==="GET"){const [f,m,waiting]=await Promise.all([env.DB.prepare("SELECT status,COUNT(*) AS total FROM admin_films GROUP BY status").all(),env.DB.prepare("SELECT COUNT(*) AS total FROM contact_messages WHERE status='new'").first(),env.DB.prepare("SELECT COUNT(*) AS total FROM waiting_moderation WHERE status IN ('hidden','unpublished','removed')").first()]);let pipeline={status:"idle",step:"No recent workflow",message:"GitHub Actions workflow information is not currently available."};try{const gh=await fetch("https://api.github.com/repos/tariquzzaman3/cinema/actions/workflows/467244487/runs?per_page=1",{headers:{accept:"application/vnd.github+json","user-agent":"Cinema-Watcher-Archive-07"},cf:{cacheTtl:60}});if(gh.ok){const runs=(await gh.json()).workflow_runs||[];if(runs[0]){const run=runs[0],jr=await fetch("https://api.github.com/repos/tariquzzaman3/cinema/actions/runs/"+run.id+"/jobs?per_page=10",{headers:{accept:"application/vnd.github+json","user-agent":"Cinema-Watcher-Archive-07"},cf:{cacheTtl:60}});let steps=[];if(jr.ok){const jobs=(await jr.json()).jobs||[];for(const job of jobs)for(const step of job.steps||[])steps.push({name:step.name,status:step.status,conclusion:step.conclusion});}const active=steps.find(x=>x.status==="in_progress"),last=[...steps].reverse().find(x=>x.status==="completed");pipeline={status:run.status==="completed"?(run.conclusion||"completed"):run.status,step:active?.name||(last?.name||run.name),message:active?"Currently running: "+active.name:(run.conclusion==="success"?"All workflow steps completed successfully.":run.status==="completed"?"Workflow finished: "+run.conclusion:"Workflow is "+run.status+"."),run_id:String(run.id),run_url:run.html_url,updated_at:run.updated_at,steps};}}}catch(e){console.error("GitHub pipeline lookup failed",e);}const discovery=await readDiscoveryStatus();return json({ok:true,counts:Object.fromEntries((f.results||[]).map(x=>[x.status,x.total])),newMessages:m?.total||0,moderatedWaiting:waiting?.total||0,pipeline,discovery});}return json({ok:false,error:"Not found"},404);}
-export default {async fetch(req,env){const url=new URL(req.url);try{if(url.pathname==="/api/public-settings"&&req.method==="GET")return publicSettingsResponse(env);if(url.pathname==="/api/contribution-intake"&&req.method==="GET")return contributionIntake(req,env);if(url.pathname==="/api/contribution-results"&&req.method==="POST")return writeContributionResults(req,env);if(territoryBlocked(req,url))return territoryBlockedResponse();if(url.pathname==="/")return env.ASSETS.fetch(new Request(new URL("/index.html",url),req));if(url.pathname==="/data/movie-processing.json"||url.pathname==="/data/discovery-candidates.json"||url.pathname==="/data/contribution-results.json")return notFound();if(url.pathname==="/contact"||url.pathname==="/contact/")return env.ASSETS.fetch(new Request(new URL("/contact.html",url),req));if(url.pathname===ADMIN_PAGE||url.pathname===ADMIN_PAGE+"/"||url.pathname===ADMIN_ASSET){if((await lockState(env)).locked)return notFound();return env.ASSETS.fetch(new Request(new URL(ADMIN_ASSET,url),req));}if(url.pathname===API||url.pathname.startsWith(API+"/")){if((await lockState(env)).locked)return notFound();return adminApi(req,env,url);}if(url.pathname==="/api/movie-processing-event"&&req.method==="POST")return processingEvent(req,env);if(url.pathname==="/api/pipeline-status"&&req.method==="POST")return pipelineUpdate(req,env);if(url.pathname==="/api/contact"&&req.method==="POST")return contact(req,env);if(url.pathname==="/api/territory"&&req.method==="GET")return json({ok:true,allowed:true,country:BANGLADESH_COUNTRY});if(url.pathname==="/api/catalog"&&req.method==="GET"){const a=await env.ASSETS.fetch(new Request(new URL("/data/catalog.json",url),{headers:req.headers}));if(!a.ok)return a;const d=await a.json(),base=Array.isArray(d)?d:(d.movies||[]),mods=await env.DB.prepare("SELECT movie_id,status FROM waiting_moderation WHERE status!='waiting'").all(),blocked=new Set((mods.results||[]).map(x=>x.movie_id)),visible=[];for(const movie of base){const id=await importedId(movie);if(!blocked.has(id))visible.push({...movie,id});}const r=await env.DB.prepare("SELECT id,title,year,language,category,tags_json,poster_url,magnet_uri,subtitle_url,rights_status,release_date,distribution_scope FROM admin_films WHERE status='published'").all(),extra=(r.results||[]).filter(f=>String(f.distribution_scope||"").trim().toLowerCase()==="bangladesh only").map(f=>({id:f.id,title:f.title,year:f.year,language:f.language||"",category:f.category,tags:JSON.parse(f.tags_json||"[]"),poster_url:f.poster_url,magnet_uri:f.magnet_uri,subtitle_url:f.subtitle_url,license:f.rights_status,release_date:f.release_date}));return json({movies:[...visible,...extra]});}if(url.pathname.startsWith("/api/"))return json({ok:false,error:"API endpoint not found"},404);return env.ASSETS.fetch(req);}catch(e){console.error("Cinema Watcher request failed:",e);return json({ok:false,error:"A server error occurred."},500);}}};
+export default {async fetch(req,env){const url=new URL(req.url);try{if(url.pathname==="/api/public-settings"&&req.method==="GET")return publicSettingsResponse(env);if(url.pathname==="/api/contribution-intake"&&req.method==="GET")return contributionIntake(req,env);if(url.pathname==="/api/contribution-results"&&req.method==="POST")return writeContributionResults(req,env);if(url.pathname==="/api/catalog-sync"&&req.method==="POST")return writeCatalogueSync(req,env);if(territoryBlocked(req,url))return territoryBlockedResponse();if(url.pathname==="/")return env.ASSETS.fetch(new Request(new URL("/index.html",url),req));if(url.pathname==="/data/movie-processing.json"||url.pathname==="/data/discovery-candidates.json"||url.pathname==="/data/contribution-results.json")return notFound();if(url.pathname==="/contact"||url.pathname==="/contact/")return env.ASSETS.fetch(new Request(new URL("/contact.html",url),req));if(url.pathname===ADMIN_PAGE||url.pathname===ADMIN_PAGE+"/"||url.pathname===ADMIN_ASSET){if((await lockState(env)).locked)return notFound();return env.ASSETS.fetch(new Request(new URL(ADMIN_ASSET,url),req));}if(url.pathname===API||url.pathname.startsWith(API+"/")){if((await lockState(env)).locked)return notFound();return adminApi(req,env,url);}if(url.pathname==="/api/movie-processing-event"&&req.method==="POST")return processingEvent(req,env);if(url.pathname==="/api/pipeline-status"&&req.method==="POST")return pipelineUpdate(req,env);if(url.pathname==="/api/contact"&&req.method==="POST")return contact(req,env);if(url.pathname==="/api/territory"&&req.method==="GET")return json({ok:true,allowed:true,country:BANGLADESH_COUNTRY});if(url.pathname==="/api/catalog"&&req.method==="GET"){
+  const [base,mods,manual]=await Promise.all([
+    readPublishedMovies(env),
+    env.DB.prepare("SELECT movie_id,status FROM waiting_moderation WHERE status!='waiting'").all(),
+    env.DB.prepare("SELECT id,title,year,language,category,tags_json,poster_url,magnet_uri,subtitle_url,rights_status,release_date,distribution_scope FROM admin_films").all()
+  ]);
+  const blocked=new Set((mods.results||[]).map(x=>x.movie_id)),visible=[];
+  for(const movie of base){const id=await importedId(movie);if(!blocked.has(id))visible.push({...movie,id});}
+  const extra=(manual.results||[]).filter(f=>String(f.distribution_scope||"").trim().toLowerCase()==="bangladesh only"&&f.status==="published").map(f=>({id:f.id,title:f.title,year:f.year,language:f.language||"",category:f.category,tags:JSON.parse(f.tags_json||"[]"),poster_url:f.poster_url,magnet_uri:f.magnet_uri,subtitle_url:f.subtitle_url,license:f.rights_status,release_date:f.release_date}));
+  return json({movies:[...visible,...extra]});
+}if(url.pathname.startsWith("/api/"))return json({ok:false,error:"API endpoint not found"},404);return env.ASSETS.fetch(req);}catch(e){console.error("Cinema Watcher request failed:",e);return json({ok:false,error:"A server error occurred."},500);}}};
