@@ -334,6 +334,7 @@ def process_records(records, results, queue, as_of=None, fetcher=None, max_title
             add_timeline(result, "eligibility", "rejected", rejection)
             output[contribution_id] = result
             processed += 1
+            processed_ids.append(contribution_id)
             continue
 
         row = package_row(item)
@@ -603,11 +604,11 @@ def main():
     parser.add_argument("--phase", choices=("process", "finalize"), default="process")
     parser.add_argument("--today", help="Override Bangladesh-local date for tests")
     args = parser.parse_args()
+    token = os.environ.get("CONTRIBUTION_INTAKE_TOKEN", "")
+    if not token:
+        raise SystemExit("CONTRIBUTION_INTAKE_TOKEN is missing; refusing to read or write private contributions.")
     results = load_json(RESULTS_PATH, {"contributions": {}})
     if args.phase == "process":
-        token = os.environ.get("CONTRIBUTION_INTAKE_TOKEN", "")
-        if not token:
-            raise SystemExit("CONTRIBUTION_INTAKE_TOKEN is missing; refusing an unauthenticated intake request.")
         request = Request(INTAKE_URL, headers={
             "Authorization": "Bearer " + token,
             "User-Agent": "CinemaWatcherContributionProcessor/1.0",
@@ -615,6 +616,11 @@ def main():
         with urlopen(request, timeout=25) as response:
             payload = json.loads(response.read().decode("utf-8"))
         records = payload.get("contributions", [])
+        # D1 is authoritative for user-submitted content and its audit timeline.
+        for item in records:
+            contribution_id = str(item.get("id") or "")
+            if contribution_id and isinstance(item.get("result"), dict):
+                results.setdefault("contributions", {})[contribution_id] = item["result"]
         queue = load_json(CANDIDATES_PATH, {"candidates": []})
         state = load_json(DISCOVERY_STATE_PATH, {"seen_identifiers": []})
         process_day = date.fromisoformat(args.today) if args.today else date.today()
@@ -628,22 +634,26 @@ def main():
         )
         daily_search_counts[process_day.isoformat()] = used_today + int(results.get("last_manual_title_searches", 0))
         state["daily_search_counts"] = daily_search_counts
-        daily_counts = state.setdefault("daily_counts", {})
-        daily_counts[process_day.isoformat()] = int(daily_counts.get(process_day.isoformat(), 0)) + int(results.get("last_candidates_added", 0))
-        state["daily_counts"] = daily_counts
         save_json(DISCOVERY_STATE_PATH, state)
         save_json(CANDIDATES_PATH, queue)
         save_json(RESULTS_PATH, results)
+        pushed = push_contribution_results(
+            results, results.get("last_processed_ids", []), token
+        )
         print(
-            f"Contribution intake processed: {processed}; release packages added to importer: {appended}; "
+            f"Contribution intake processed: {processed}; release packages added to the local importer: {appended}; "
+            f"private contribution results saved to D1: {pushed}; "
             f"manual title searches used: {results.get('last_manual_title_searches', 0)}; "
             f"daily Archive query budget used: {daily_search_counts[process_day.isoformat()]}/{configured_daily_limit}."
         )
     else:
         finalize_import_results(results)
         save_json(RESULTS_PATH, results)
+        pushed = push_contribution_results(
+            results, results.get("last_finalized_ids", []), token
+        )
         rejected = sum(1 for row in results.get("contributions", {}).values() if row.get("status") == "rejected")
-        print(f"Contribution importer results finalized. Rejected contributions: {rejected}.")
+        print(f"Contribution importer results finalized. Rejected contributions: {rejected}; private results saved to D1: {pushed}.")
 
 
 if __name__ == "__main__":
