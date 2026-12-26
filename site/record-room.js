@@ -84,6 +84,8 @@ function renderContributions(items){
   const details=item.details||{};
   const supplied=["magnet_uri","torrent_url","source_url","license"].filter(k=>details[k]);
   if(supplied.length){const p=document.createElement("p");p.className="muted";p.textContent="Supplied: "+supplied.join(", ");c.append(p);}
+  if(details.magnet_uri){const p=document.createElement("p");p.className="muted";p.textContent="Magnet link: "+details.magnet_uri;c.append(p);}
+  if(details.torrent_url){const a=document.createElement("a");a.className="text-link";a.href=details.torrent_url;a.target="_blank";a.rel="noopener";a.textContent="Open submitted torrent file ↗";c.append(a);}
   if(item.result?.missing_fields?.length){const h=document.createElement("strong");h.textContent="Still required";c.append(h);const ul=document.createElement("ul");for(const value of item.result.missing_fields){const li=document.createElement("li");li.textContent=value;ul.append(li);}c.append(ul);}
   const candidateUrl=item.result?.source_url||item.result?.candidate_url||details.source_url;
   if(candidateUrl){const a=document.createElement("a");a.className="text-link";a.href=candidateUrl;a.target="_blank";a.rel="noopener";a.textContent="Open submitted / matched source ↗";c.append(a);}
