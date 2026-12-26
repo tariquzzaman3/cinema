@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS movie_contributions (
   year TEXT,
   details_json TEXT NOT NULL DEFAULT '{}',
   status TEXT NOT NULL DEFAULT 'queued',
+  result_message TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
