@@ -125,6 +125,23 @@ class ContributionProcessingTests(unittest.TestCase):
         self.assertTrue(result["timeline"])
         self.assertFalse(queue["candidates"])
 
+    def test_invalid_torrent_url_is_rejected_with_a_history_reason(self):
+        record = {
+            "id": "bad-torrent-url", "title": "Broken Torrent Film", "year": "1940",
+            "updated_at": "2026-12-26T10:00:00Z",
+            "details": {"contribution_type": "torrent", "torrent_url": "http://example.org/movie.torrent"},
+        }
+        results = {"contributions": {}}
+        queue = {"candidates": []}
+        contributions.process_records(
+            [record], results, queue, as_of=date(2026, 12, 26)
+        )
+        result = results["contributions"]["bad-torrent-url"]
+        self.assertEqual(result["status"], "rejected")
+        self.assertIn("HTTPS .torrent file URL", result["message"])
+        self.assertTrue(result["timeline"])
+        self.assertFalse(queue["candidates"])
+
     def test_source_page_contribution_is_recorded_as_research_lead(self):
         record = {
             "id": "source-c1", "title": "Source Film", "year": "1940",
