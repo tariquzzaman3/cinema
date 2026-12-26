@@ -165,6 +165,44 @@ class ContributionProcessingTests(unittest.TestCase):
         self.assertIn("has not scraped it", result["candidate"]["screening_note"])
         self.assertFalse(queue["candidates"], "A submitted source URL must remain private in D1 result storage.")
 
+    def test_invalid_source_page_is_rejected_with_a_reason(self):
+        record = {
+            "id": "bad-source-url", "title": "Broken Source Film", "year": "1940",
+            "updated_at": "2026-12-26T10:00:00Z",
+            "details": {"contribution_type": "source", "source_url": "http://example.org/film"},
+        }
+        results = {"contributions": {}}
+        queue = {"candidates": []}
+        contributions.process_records(
+            [record], results, queue, as_of=date(2026, 12, 26)
+        )
+        result = results["contributions"]["bad-source-url"]
+        self.assertEqual(result["status"], "rejected")
+        self.assertIn("valid HTTPS URL", result["message"])
+        self.assertTrue(result["timeline"])
+        self.assertFalse(queue["candidates"])
+
+    def test_non_https_rights_evidence_stays_out_of_importer(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            input_path = Path(temporary) / "movies.csv"
+            details = valid_release_details()
+            details["video_rights_evidence_url"] = "http://rights.example.org/video"
+            record = {
+                "id": "bad-rights-evidence", "title": "Bad Evidence Film", "year": "1930",
+                "updated_at": "2026-12-26T10:00:00Z", "details": details,
+            }
+            results = {"contributions": {}}
+            queue = {"candidates": []}
+            with patch.object(contributions, "MOVIES_PATH", input_path):
+                contributions.process_records(
+                    [record], results, queue, as_of=date(2026, 12, 26)
+                )
+            result = results["contributions"]["bad-rights-evidence"]
+            self.assertEqual(result["status"], "needs_more_information")
+            self.assertTrue(any("Video evidence must be HTTPS" in value
+                                for value in result["missing_fields"]))
+            self.assertFalse(input_path.exists())
+
     def test_title_contribution_waits_when_daily_search_budget_is_used(self):
         record = {
             "id": "queued-c1", "title": "Queued Film", "year": "1930",
