@@ -85,7 +85,7 @@ function renderContributions(items){
   const supplied=["magnet_uri","torrent_url","source_url","license"].filter(k=>details[k]);
   if(supplied.length){const p=document.createElement("p");p.className="muted";p.textContent="Supplied: "+supplied.join(", ");c.append(p);}
   if(details.magnet_uri){const p=document.createElement("p");p.className="muted";p.textContent="Magnet link: "+details.magnet_uri;c.append(p);}
-  if(details.torrent_url){const a=document.createElement("a");a.className="text-link";a.href=details.torrent_url;a.target="_blank";a.rel="noopener";a.textContent="Open submitted torrent file ↗";c.append(a);}
+  if(details.torrent_url){if(/^https:\/\//i.test(details.torrent_url)){const a=document.createElement("a");a.className="text-link";a.href=details.torrent_url;a.target="_blank";a.rel="noopener";a.textContent="Open submitted torrent file ↗";c.append(a);}else{const p=document.createElement("p");p.className="muted";p.textContent="Submitted torrent URL: "+details.torrent_url;c.append(p);}}
   if(item.result?.missing_fields?.length){const h=document.createElement("strong");h.textContent="Still required";c.append(h);const ul=document.createElement("ul");for(const value of item.result.missing_fields){const li=document.createElement("li");li.textContent=value;ul.append(li);}c.append(ul);}
   const matched=item.result?.candidate;
   if(matched){
@@ -104,7 +104,7 @@ function renderContributions(items){
    }
   }
   const candidateUrl=item.result?.source_url||item.result?.candidate_url||details.source_url;
-  if(candidateUrl){const a=document.createElement("a");a.className="text-link";a.href=candidateUrl;a.target="_blank";a.rel="noopener";a.textContent="Open submitted / matched source ↗";c.append(a);}
+  if(candidateUrl){if(/^https:\/\//i.test(candidateUrl)){const a=document.createElement("a");a.className="text-link";a.href=candidateUrl;a.target="_blank";a.rel="noopener";a.textContent="Open submitted / matched source ↗";c.append(a);}else{const p=document.createElement("p");p.className="muted";p.textContent="Submitted source URL: "+candidateUrl;c.append(p);}}
   if(item.result?.run_url){const a=document.createElement("a");a.className="text-link";a.href=item.result.run_url;a.target="_blank";a.rel="noopener";a.textContent="Open automatic processing run ↗";c.append(a);}
   const timeline=item.timeline||[];
   if(timeline.length){
