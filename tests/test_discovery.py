@@ -107,7 +107,7 @@ class DiscoveryTests(unittest.TestCase):
                 "files": [{"name": f"{identifier}.mp4"}, {"name": f"{identifier}_archive.torrent"}],
             }
 
-        state = {"seen_identifiers": []}
+        state = {"seen_identifiers": ["utorrent-licensed-sample-sintel", "utorrent-licensed-sample-tearsofsteel", "utorrent-licensed-sample-bigbuckbunny"]}
         queue = {"candidates": []}
         added = discover_films.discover(
             date(2026, 12, 24), state, queue, fetcher=fake_fetch,
@@ -144,7 +144,7 @@ class DiscoveryTests(unittest.TestCase):
                 return {"parse": {"text": WIKI_PD_HTML}}
             return {"parse": {"text": ""}}
 
-        state = {"seen_identifiers": []}
+        state = {"seen_identifiers": ["utorrent-licensed-sample-sintel", "utorrent-licensed-sample-tearsofsteel", "utorrent-licensed-sample-bigbuckbunny"]}
         queue = {"candidates": []}
         added = discover_films.discover(
             date(2026, 12, 26), state, queue, fetcher=archive_fetch,
