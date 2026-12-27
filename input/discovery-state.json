@@ -6,11 +6,13 @@
   ],
   "daily_search_counts": {
     "2026-12-26": 1,
-    "2026-12-27": 2
+    "2026-12-27": 2,
+    "2026-12-28": 2
   },
   "daily_counts": {
     "2026-12-26": 2,
-    "2026-12-27": 1
+    "2026-12-27": 1,
+    "2026-12-28": 0
   },
   "source_leads": [
     {
@@ -46,7 +48,7 @@
           "source_kind": "blender_open_movie"
         }
       ],
-      "last_searched_on": ""
+      "last_searched_on": "2026-12-28"
     },
     {
       "title": "Juju Factory",
@@ -2150,9 +2152,9 @@
     }
   ],
   "source_leads_refreshed_on": "2026-12-26",
-  "last_run_date": "2026-12-27",
+  "last_run_date": "2026-12-28",
   "last_run_added": 0,
-  "last_run_archive_queries": 0,
-  "today_total_added": 1,
+  "last_run_archive_queries": 2,
+  "today_total_added": 0,
   "today_searches": 2
 }
