@@ -9,14 +9,16 @@
     "2026-12-27": 2,
     "2026-12-28": 2,
     "2026-12-29": 2,
-    "2026-12-30": 2
+    "2026-12-30": 2,
+    "2026-12-31": 2
   },
   "daily_counts": {
     "2026-12-26": 2,
     "2026-12-27": 1,
     "2026-12-28": 0,
     "2026-12-29": 0,
-    "2026-12-30": 0
+    "2026-12-30": 0,
+    "2026-12-31": 0
   },
   "source_leads": [
     {
@@ -101,7 +103,7 @@
           "source_kind": "open_source"
         }
       ],
-      "last_searched_on": ""
+      "last_searched_on": "2026-12-31"
     },
     {
       "title": "Seder-Masochism",
@@ -2156,9 +2158,9 @@
     }
   ],
   "source_leads_refreshed_on": "2026-12-26",
-  "last_run_date": "2026-12-30",
+  "last_run_date": "2026-12-31",
   "last_run_added": 0,
-  "last_run_archive_queries": 0,
+  "last_run_archive_queries": 2,
   "today_total_added": 0,
   "today_searches": 2
 }
