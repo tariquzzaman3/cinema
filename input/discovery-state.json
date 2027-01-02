@@ -5,10 +5,12 @@
     "utorrent-licensed-sample-tearsofsteel"
   ],
   "daily_search_counts": {
-    "2027-01-01": 2
+    "2027-01-01": 2,
+    "2027-01-02": 2
   },
   "daily_counts": {
-    "2027-01-01": 0
+    "2027-01-01": 0,
+    "2027-01-02": 0
   },
   "source_leads": [
     {
@@ -121,7 +123,7 @@
           "source_kind": "open_source"
         }
       ],
-      "last_searched_on": ""
+      "last_searched_on": "2027-01-02"
     },
     {
       "title": "Sintel",
@@ -2148,9 +2150,9 @@
     }
   ],
   "source_leads_refreshed_on": "2026-12-26",
-  "last_run_date": "2027-01-01",
+  "last_run_date": "2027-01-02",
   "last_run_added": 0,
-  "last_run_archive_queries": 0,
+  "last_run_archive_queries": 2,
   "today_total_added": 0,
   "today_searches": 2
 }
